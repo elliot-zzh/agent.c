@@ -1,5 +1,6 @@
 #include "session.h"
 #include "tool.h"
+#include "util.h"
 
 #include <cJSON.h>
 #include <string.h>
@@ -66,17 +67,60 @@ void free_session(Session session) {
 int add_msg(Session* session, const char* msg) {
 }
 
+TokenStat parse_token_stat(const cJSON* json) {
+    // "usage": {
+    //   "prompt_tokens": xxx,
+    //   "completion_tokens": xxx,
+    //   "total_tokens": xxx,
+    //   "completion_tokens_details": { "reasoning_tokens": xxx },
+    //    "prompt_tokens_details": { "cached_tokens": xxx }
+    // }
+    const cJSON* prompt_tokens = find_key(json, "prompt_tokens");
+    const cJSON* total_tokens = find_key(json, "total_tokens");
+    const cJSON* cached_tokens = find_key(json, "prompt_tokens_details");
+    cached_tokens = find_key(cached_tokens, "cached_tokens");
+    return (TokenStat) {
+        .cached_tokens = cached_tokens->valueint,
+        .total_tokens = total_tokens->valueint,
+        .cache_hit_rate = prompt_tokens->valueint ? (float)(cached_tokens->valueint) / prompt_tokens->valueint : 0,
+    };
+}
+
 cJSON* build_msg(const Msg* msg) {
     if(!strcmp(msg->role, "tool")) return build_tool_msg(msg->tool_result);
     cJSON* item = cJSON_CreateObject();
     cJSON* role = cJSON_CreateString(msg->role);
-    cJSON* content = cJSON_CreateString(msg->msg);
+    cJSON* content = msg->msg ? cJSON_CreateString(msg->msg) : cJSON_CreateNull();
     cJSON_AddItemToObject(item, "role", role);
     cJSON_AddItemToObject(item, "content", content);
     if(msg->tool_call_num > 0) {
         cJSON_AddItemToObject(item, "tool_calls", build_tool_calls(msg->tool_calls, msg->tool_call_num));
     }
     return item;
+}
+
+int parse_msg(const cJSON* json, Msg* msg) {
+    // find json.content
+    // find json.tool_calls
+    const cJSON* tool_calls_json = find_key(json, "tool_calls");
+    const cJSON* content = find_key(json, "content");
+
+    // parse content
+    char* msg_str = NULL;
+    if(content && !cJSON_IsNull(content)) msg_str = copy_string(content->valuestring);
+    *msg = (Msg) {
+        .role = "assistant",
+        .msg = msg_str,
+    };
+
+    // parse tool call
+    if(tool_calls_json) {
+        ToolCall* tool_calls;
+        size_t tool_call_num = parse_tool_calls(tool_calls_json, &tool_calls);
+        msg->tool_call_num = tool_call_num;
+        msg->tool_calls = tool_calls;
+    }
+    return 0;
 }
 
 cJSON* build_session(const Session* session) {
@@ -100,12 +144,13 @@ cJSON* build_session(const Session* session) {
     cJSON_AddItemToObject(json, "thinking", thinking);
 
     // "messages": [{"role": "xxx", "content": "xxx"}]
-    // TODO: move this part to a build_msg func
     cJSON* messages = cJSON_CreateArray();
     for(int i = 0; i < session->rounds; ++i) {
         cJSON_AddItemToArray(messages, build_msg(session->msgs + i));
     }
     cJSON_AddItemToObject(json, "messages", messages);
+
+    cJSON_AddItemToObject(json, "tools", build_tool_list());
 
     return json;
 }

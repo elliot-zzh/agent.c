@@ -1,6 +1,7 @@
 #include "msg.h"
 #include "user.h"
 #include "session.h"
+#include "util.h"
 
 #include <curl/curl.h>
 #include <cJSON.h>
@@ -25,19 +26,6 @@ static char* build_body(const Session* session) {
     return body;
 }
 
-static cJSON* find_key(cJSON* node, const char* key) {
-    // we assume *node is an Object
-    for(cJSON* i = node->child; i; i = i->next) {
-        if(!strcmp(i->string, key)) return i;
-    }
-}
-
-static cJSON* find_index(cJSON* node, size_t idx) {
-    node = node->child;
-    for(size_t i = 0; i < idx; i++) node = node->next;
-    return node;
-}
-
 struct MemoryBuffer {
     char* memory;
     size_t size;
@@ -60,7 +48,7 @@ static size_t write_cb(char* contents, size_t size, size_t nmemb, void* userp) {
 }
 
 // return non-zero on failing
-static int append_msg(char* contents, Session* session) {
+static int parse_response(char* contents, Msg* msg, TokenStat* token_stat) {
     char* end;
     cJSON* json = cJSON_ParseWithOpts(contents, &end, 1);
     if(!json || end != contents + strlen(contents)) {
@@ -68,44 +56,40 @@ static int append_msg(char* contents, Session* session) {
         return 1;
     }
 
-    // find choices[0].message.content
-    cJSON* content = find_key(json, "choices");
-    content = find_index(content, 0);
-    content = find_key(content, "message");
-    content = find_key(content, "content");
+    // find choices[0].message
+    const cJSON* message = find_key(json, "choices");
+    message = find_index(message, 0);
+    message = find_key(message, "message");
+    parse_msg(message, msg);
 
-    // append reponse
-    // note that content will be freed later
-    char* msg = (char*)malloc(sizeof(char) * (strlen(content->valuestring) + 1));
-    strcpy(msg, content->valuestring);
-    session->msgs[session->rounds] = (struct Msg) { msg, "assistant" };
-    session->rounds++;
+    // parse token usage stat
+    cJSON* usage = find_key(json, "usage");
+    if(usage) {
+        *token_stat = parse_token_stat(usage);
+    }
 
     cJSON_Delete(json);
 
     return 0;
 }
 
-int msg_send(Session* session, Config config) {
+int msg_send(const Session* session, const Config* config, Msg* msg, TokenStat* token_stat) {
     int return_value = 0;
 
-    if(!config.api_key) return 1;
+    if(!config->api_key) return 1;
 
     CURL* curl;
     CURLcode result;
     curl = curl_easy_init();
-    if(!curl) {
-        free_config(config);
-        return 1;
-    }
+    if(!curl) return 1;
 
     char url[512];
-    strcpy(url, config.base_url);
+    strcpy(url, config->base_url);
     strcat(url, "v1/chat/completions");
 
     char api_key_header[512 + 256];
     strcpy(api_key_header, "Authorization: Bearer ");
-    strcat(api_key_header, config.api_key);
+    strcat(api_key_header, config->api_key);
 
     // build header
     struct curl_slist* headers = NULL;
@@ -151,7 +135,7 @@ int msg_send(Session* session, Config config) {
         goto end;
     }
 
-    if(append_msg(mem.memory, session))
+    if(parse_response(mem.memory, msg, token_stat))
         return_value = 1;
 
 end:
@@ -159,7 +143,6 @@ end:
     free(mem.memory);
     curl_slist_free_all(headers);
     curl_easy_cleanup(curl);
-    free_config(config);
 
     return return_value;
 }
