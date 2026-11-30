@@ -30,6 +30,7 @@ add_executable(agent
     src/shell.c
     src/tool.c
     src/util.c
+    src/skill.c
 )
 target_include_directories(agent PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 

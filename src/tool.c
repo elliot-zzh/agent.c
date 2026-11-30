@@ -1,6 +1,7 @@
 #include "tool.h"
 #include "util.h"
 #include "shell.h"
+#include "skill.h"
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -26,6 +27,13 @@ void tool_list_init(void) {
         .description = copy_string(SHELL_TOOL_DESC),
         .parameters = copy_string(SHELL_TOOL_PARAM),
         .tool_call = shell_tool_call,
+    });
+    // skill loader
+    register_tool((Tool) {
+        .name = copy_string("load_skill"),
+        .description = copy_string(LOAD_SKILL_TOOL_DESC),
+        .parameters = copy_string(LOAD_SKILL_TOOL_PARAM),
+        .tool_call = load_skill_tool_call,
     });
 }
 
