@@ -131,7 +131,8 @@ int skill_init() {
         } else if(S_ISREG(skill_st.st_mode)) {
             // if the skill A is a single file i.e. ~/.agent/skills/A.md
             // skill.path is ~/.agents/skills
-            // TODO: ensure only md files are included; filter extension name
+            char* dot = strrchr(name, '.');
+            if(!dot || strcmp(dot, ".md") && strcmp(dot, ".MD")) continue; // filter md files
             skill.path = copy_string(skills_dir_path);
             strcpy(skill_md_path, skill_path);
         }
