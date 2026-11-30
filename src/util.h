@@ -12,4 +12,8 @@ char* copy_string(const char* src);
 const cJSON* find_key(const cJSON* node, const char* key);
 const cJSON* find_index(const cJSON* node, size_t idx);
 
+int is_whitespace(char c);
+
+const char* get_home_path();
+
 #endif
