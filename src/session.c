@@ -4,6 +4,7 @@
 
 #include <cJSON.h>
 #include <string.h>
+#include <stdlib.h>
 
 static const char* SYSTEM_PROMPT =
     "You are a helpful AI assistant that completes tasks for the user.\n"
@@ -31,7 +32,30 @@ static const char* SYSTEM_PROMPT =
     "- Use formatting (lists, code blocks, headings) only when it improves\n"
     "  readability.\n";
 
-Session create_session() {
+Session create_session(void) {
+    Session session = {0};
+    session.msgs = calloc(1, sizeof *session.msgs);
+    if (!session.msgs){
+        return session;
+    }
+
+    size_t prompt_len = strlen(SYSTEM_PROMPT);
+    session.msgs[0].msg = malloc(prompt_len + 1);
+    if (!session.msgs[0].msg){
+        free(session.msgs);
+        session.msgs = NULL;
+        return session;
+    }
+
+    memcpy(session.msgs[0].msg, SYSTEM_PROMPT, prompt_len + 1);
+    session.msgs[0].role = "system";
+    session.rounds = 1;
+    session.path = NULL;
+    session.model = NULL;
+    session.thinking = THINKING_OFF;
+    strcpy(session.reasoning_effort, "minimal");
+
+    return session;
 }
 
 Session read_session(const char* path) {
