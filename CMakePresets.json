@@ -50,6 +50,33 @@
       "cacheVariables": {
         "VCPKG_TARGET_TRIPLET": "x64-windows"
       }
+    },
+    {
+      "name": "windows-vs2022",
+      "displayName": "Windows (VS 2022 x64 + vcpkg)",
+      "description": "Set VCPKG_ROOT to your vcpkg checkout first. Multi-config: pick Debug or Release with the build preset.",
+      "inherits": "windows",
+      "generator": "Visual Studio 17 2022"
+    },
+    {
+      "name": "windows-arm64",
+      "displayName": "Windows ARM64 (VS 2026 + vcpkg)",
+      "description": "Set VCPKG_ROOT to your vcpkg checkout first. Multi-config: pick Debug or Release with the build preset.",
+      "inherits": "windows",
+      "architecture": "arm64",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "arm64-windows"
+      }
+    },
+    {
+      "name": "windows-vs2022-arm64",
+      "displayName": "Windows ARM64 (VS 2022 + vcpkg)",
+      "description": "Set VCPKG_ROOT to your vcpkg checkout first. Multi-config: pick Debug or Release with the build preset.",
+      "inherits": "windows-vs2022",
+      "architecture": "arm64",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "arm64-windows"
+      }
     }
   ],
   "buildPresets": [
@@ -76,6 +103,57 @@
       "name": "windows-release",
       "displayName": "Windows Release",
       "inherits": "windows",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-vs2022",
+      "displayName": "Windows VS 2022 Debug",
+      "configurePreset": "windows-vs2022",
+      "configuration": "Debug",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "windows-vs2022-release",
+      "displayName": "Windows VS 2022 Release",
+      "inherits": "windows-vs2022",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-arm64",
+      "displayName": "Windows ARM64 Debug",
+      "configurePreset": "windows-arm64",
+      "configuration": "Debug",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "windows-arm64-release",
+      "displayName": "Windows ARM64 Release",
+      "inherits": "windows-arm64",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-vs2022-arm64",
+      "displayName": "Windows ARM64 VS 2022 Debug",
+      "configurePreset": "windows-vs2022-arm64",
+      "configuration": "Debug",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "windows-vs2022-arm64-release",
+      "displayName": "Windows ARM64 VS 2022 Release",
+      "inherits": "windows-vs2022-arm64",
       "configuration": "Release"
     }
   ]
