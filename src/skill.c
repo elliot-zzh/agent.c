@@ -110,11 +110,12 @@ int skill_init() {
     const char* agents_skills = ".agents/skills";
     char skills_dir_path[2048];
     snprintf(skills_dir_path, sizeof(skills_dir_path), "%s/%s", home, agents_skills);
-    // TODO: deal with skills dir missing err; or we just drop the skill driver when missing?
     DIR* skills_dir = opendir(skills_dir_path);
+    // skills dir missing -- assume no global skill available
+    if(!skills_dir) return 0;
     struct dirent* ent;
     while((ent = readdir(skills_dir)) != NULL) {
-        char* name = copy_string(ent->d_name);
+        const char* name = ent->d_name;
         if(!strcmp(name, ".") || !strcmp(name, "..")) continue;
         char skill_path[2048];
         snprintf(skill_path, sizeof(skill_path), "%s/%s", skills_dir_path, name);
@@ -123,11 +124,15 @@ int skill_init() {
         Skill skill = (Skill) { NULL, NULL, NULL, NULL };
         char skill_md_path[2048];
         if(S_ISDIR(skill_st.st_mode)) {
+            snprintf(skill_md_path, sizeof(skill_md_path), "%s/SKILL.md", skill_path);
+            // test SKILL.md existence
+            // fopen for better portability
+            FILE* tmp = fopen(skill_md_path, "r");
+            if(!tmp) continue; // not valid skill dir with SKILL.md missing; skip
+            else fclose(tmp);
             // if the skill A is a directory i.e. the skill's in ~/.agents/skills/A/SKILL.md
             // skill.path is ~/.agents/skills/a
             skill.path = copy_string(skill_path);
-            snprintf(skill_md_path, sizeof(skill_md_path), "%s/SKILL.md", skill_path);
-            // TODO: deal with SKILL.md not found err
         } else if(S_ISREG(skill_st.st_mode)) {
             // if the skill A is a single file i.e. ~/.agent/skills/A.md
             // skill.path is ~/.agents/skills
@@ -151,6 +156,7 @@ int skill_init() {
         skill.content = skill_md.md_content;
         skill_list[skill_num++] = skill;
     }
+    closedir(skills_dir);
     return 0;
 }
 
