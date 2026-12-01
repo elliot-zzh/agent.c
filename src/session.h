@@ -2,12 +2,13 @@
 #define SESSION_H
 
 #include "tool.h"
+#include "user.h"
 
 #include <cJSON.h>
 
 typedef struct Msg {
     char* msg;
-    const char* role;
+    const char* role; // role only appears as string literals
     ToolCall* tool_calls;
     size_t tool_call_num;
     ToolResult tool_result;
@@ -22,10 +23,14 @@ typedef struct TokenStat {
 #define THINKING_ON 1
 #define THINKING_OFF 0
 
+// TODO: support dynamic growth
+#define MAX_MSG_NUM 1024
+
 typedef struct Session {
+    // owns everything in it
     Msg* msgs;
-    const char* path; // where the session history is stored
-    const char* model; // the model id
+    char* path; // where the session history is stored
+    char* model; // the model id
     unsigned int rounds;
     int thinking;
     char reasoning_effort[8]; // usually short, like "minimal", "low", "medium", "high", "xhigh", or "max"
@@ -43,7 +48,7 @@ TokenStat parse_token_stat(const cJSON* json);
 
 // return an empty, brand-new session
 // should include a system prompt with the role "system"
-Session create_session(void);
+Session create_session(const char* hist_path, const Config* config);
 
 // return an empty Session if the file does not exist
 Session read_session(const char* path);
@@ -57,5 +62,7 @@ void thinking_on(Session* session);
 void thinking_off(Session* session);
 
 void set_reasoning_effort(Session* session, const char* effort);
+
+void set_model(Session* session, const char* model_id);
 
 #endif

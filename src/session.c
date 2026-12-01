@@ -1,6 +1,7 @@
 #include "session.h"
 #include "tool.h"
 #include "util.h"
+#include "user.h"
 
 #include <cJSON.h>
 #include <string.h>
@@ -32,29 +33,20 @@ static const char* SYSTEM_PROMPT =
     "- Use formatting (lists, code blocks, headings) only when it improves\n"
     "  readability.\n";
 
-Session create_session(void) {
+Session create_session(const char* hist_path, const Config* config) {
     Session session = {0};
-    session.msgs = calloc(1, sizeof *session.msgs);
-    if (!session.msgs){
-        return session;
-    }
-
-    size_t prompt_len = strlen(SYSTEM_PROMPT);
-    session.msgs[0].msg = malloc(prompt_len + 1);
-    if (!session.msgs[0].msg){
-        free(session.msgs);
-        session.msgs = NULL;
-        return session;
-    }
-
-    memcpy(session.msgs[0].msg, SYSTEM_PROMPT, prompt_len + 1);
+    session.msgs = (Msg*)malloc(MAX_MSG_NUM * sizeof(Msg));
+    session.msgs[0].msg = copy_string(SYSTEM_PROMPT);
     session.msgs[0].role = "system";
+    session.msgs[0].tool_calls = NULL;
+    session.msgs[0].tool_call_num = 0;
     session.rounds = 1;
-    session.path = NULL;
-    session.model = NULL;
-    session.thinking = THINKING_OFF;
-    strcpy(session.reasoning_effort, "minimal");
-
+    session.path = copy_string(hist_path);
+    session.model = copy_string(config->model_id);
+    // default: thinking on, reasoning high
+    // TODO: make this configurable
+    session.thinking = THINKING_ON;
+    strcpy(session.reasoning_effort, "high");
     return session;
 }
 
@@ -65,6 +57,19 @@ void free_session(Session session) {
 }
 
 int add_msg(Session* session, const char* msg) {
+}
+
+void thinking_on(Session* session) {
+}
+void thinking_off(Session* session) {
+}
+
+void set_reasoning_effort(Session* session, const char* effort) {
+}
+
+void set_model(Session* session, const char* model_id) {
+    free(session->model);
+    session->model = copy_string(model_id);
 }
 
 TokenStat parse_token_stat(const cJSON* json) {

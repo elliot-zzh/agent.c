@@ -3,7 +3,7 @@
 
 #include "session.h"
 
-Session create_history(void);
+Session create_history(const char* path);
 
 // return an empty session if the file does not exist
 Session read_history(const char* path);
