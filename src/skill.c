@@ -8,6 +8,8 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #elif defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 #endif
 
 static const char* skill_catalog_template =
@@ -110,20 +112,38 @@ int skill_init() {
     const char* agents_skills = ".agents/skills";
     char skills_dir_path[2048];
     snprintf(skills_dir_path, sizeof(skills_dir_path), "%s/%s", home, agents_skills);
+#if defined(__APPLE__) || defined(__linux__)
     DIR* skills_dir = opendir(skills_dir_path);
     // skills dir missing -- assume no global skill available
     if(!skills_dir) return 0;
     struct dirent* ent;
     while((ent = readdir(skills_dir)) != NULL) {
         const char* name = ent->d_name;
+#elif defined(_WIN32)
+    WIN32_FIND_DATAA fd;
+    char skills_dir_path_finder[2048];
+    snprintf(skills_dir_path_finder, sizeof(skills_dir_path_finder), "%s\\*", skills_dir_path);
+    HANDLE h = FindFirstFileA(skills_dir_path_finder, &fd);
+    if(h == INVALID_HANDLE_VALUE) return 0;
+    do {
+        const char* name = fd.cFileName;
+#endif
         if(!strcmp(name, ".") || !strcmp(name, "..")) continue;
         char skill_path[2048];
         snprintf(skill_path, sizeof(skill_path), "%s/%s", skills_dir_path, name);
+#if defined(__APPLE__) || defined(__linux__)
         struct stat skill_st;
         if(stat(skill_path, &skill_st)) continue;
-        Skill skill = (Skill) { NULL, NULL, NULL, NULL };
+        int is_dir = S_ISDIR(skill_st.st_mode);
+        int is_reg = S_ISREG(skill_st.st_mode);
+#elif defined(_WIN32)
+        // TODO: deal with symlink on win
+        int is_dir = (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+        int is_reg = !is_dir;
+#endif
+        Skill skill = {0};
         char skill_md_path[2048];
-        if(S_ISDIR(skill_st.st_mode)) {
+        if(is_dir) {
             snprintf(skill_md_path, sizeof(skill_md_path), "%s/SKILL.md", skill_path);
             // test SKILL.md existence
             // fopen for better portability
@@ -133,7 +153,7 @@ int skill_init() {
             // if the skill A is a directory i.e. the skill's in ~/.agents/skills/A/SKILL.md
             // skill.path is ~/.agents/skills/a
             skill.path = copy_string(skill_path);
-        } else if(S_ISREG(skill_st.st_mode)) {
+        } else if(is_reg) {
             // if the skill A is a single file i.e. ~/.agent/skills/A.md
             // skill.path is ~/.agents/skills
             char* dot = strrchr(name, '.');
@@ -155,8 +175,13 @@ int skill_init() {
         }
         skill.content = skill_md.md_content;
         skill_list[skill_num++] = skill;
+#if defined(__APPLE__) || defined(__linux__)
     }
     closedir(skills_dir);
+#elif defined(_WIN32)
+    } while(FindNextFileA(h, &fd));
+    FindClose(h);
+#endif
     return 0;
 }
 
