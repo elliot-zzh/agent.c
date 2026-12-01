@@ -59,7 +59,7 @@ Md parse_md(const char* path) {
     // TODO: process unexpected format
     // TODO: deal with line buffer overflow
     // TODO: test win branch
-    const size_t MAX_LINE_BUFFER = 4096;
+#define MAX_LINE_BUFFER (4096)
     char line[MAX_LINE_BUFFER];
     Md res = {0};
     if(!fgets(line, MAX_LINE_BUFFER, f)) return res;
@@ -189,19 +189,20 @@ int skill_close() {
 }
 
 char* render_catalog() {
-    const size_t SKILL_DESC_CAP = 500; // TODO: make this configurable
+    // TODO: make this configurable
+#define SKILL_DESC_CAP (500)
     StrBuf skill_catalog = strbuf_create(1024);
-    char skill_desc[SKILL_DESC_CAP + 16];
+    char skill_desc[SKILL_DESC_CAP * 2];
     for(size_t i = 0; i < skill_num; ++i) {
         if(!skill_list[i].description) {
-            snprintf(skill_desc, SKILL_DESC_CAP + 16, "- `%s`: empty description.\n", skill_list[i].name);
+            snprintf(skill_desc, SKILL_DESC_CAP * 2, "- `%s`: empty description.\n", skill_list[i].name);
         } else if(strlen(skill_list[i].description) > SKILL_DESC_CAP) {
             char capped_desc[SKILL_DESC_CAP + 1];
             capped_desc[SKILL_DESC_CAP] = '\0';
             memcpy(capped_desc, skill_list[i].description, SKILL_DESC_CAP);
-            snprintf(skill_desc, SKILL_DESC_CAP + 16, "- `%s`: %s ...\n", skill_list[i].name, capped_desc);
+            snprintf(skill_desc, SKILL_DESC_CAP * 2, "- `%s`: %s ...\n", skill_list[i].name, capped_desc);
         } else {
-            snprintf(skill_desc, SKILL_DESC_CAP + 16, "- `%s`: %s\n", skill_list[i].name, skill_list[i].description);
+            snprintf(skill_desc, SKILL_DESC_CAP * 2, "- `%s`: %s\n", skill_list[i].name, skill_list[i].description);
         }
         strbuf_append(&skill_catalog, skill_desc);
     }
