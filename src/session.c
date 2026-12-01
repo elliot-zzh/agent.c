@@ -41,6 +41,7 @@ Session create_session(const char* hist_path, const Config* config) {
     session.msgs[0].msg = (char*)malloc(strlen(SYSTEM_PROMPT) + strlen(skill_catalog) + 1);
     strcpy(session.msgs[0].msg, SYSTEM_PROMPT);
     strcat(session.msgs[0].msg, skill_catalog);
+    free(skill_catalog);
     session.msgs[0].role = "system";
     session.msgs[0].tool_calls = NULL;
     session.msgs[0].tool_call_num = 0;
