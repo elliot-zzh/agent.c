@@ -32,7 +32,7 @@ int is_whitespace(char c) {
     return c == ' ' || c == '\t' || c == '\r' || c =='\n';
 }
 
-#if defined(__APPLE__) || defined(__linux__)
+#ifdef POSIX
 #include <unistd.h>
 #include <pwd.h>
 const char* get_home_path() {

@@ -15,7 +15,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-#if defined(__APPLE__) || defined(__linux__)
+#ifdef POSIX
 
 #include <poll.h>
 #include <time.h>

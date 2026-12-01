@@ -1,10 +1,11 @@
 #include "skill.h"
+#include "util.h"
 
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-#if defined(__APPLE__) || defined(__linux__)
+#ifdef POSIX
 #include <dirent.h>
 #include <sys/stat.h>
 #elif defined(_WIN32)
@@ -112,7 +113,7 @@ int skill_init() {
     const char* agents_skills = ".agents/skills";
     char skills_dir_path[2048];
     snprintf(skills_dir_path, sizeof(skills_dir_path), "%s/%s", home, agents_skills);
-#if defined(__APPLE__) || defined(__linux__)
+#ifdef POSIX
     DIR* skills_dir = opendir(skills_dir_path);
     // skills dir missing -- assume no global skill available
     if(!skills_dir) return 0;
@@ -131,7 +132,7 @@ int skill_init() {
         if(!strcmp(name, ".") || !strcmp(name, "..")) continue;
         char skill_path[2048];
         snprintf(skill_path, sizeof(skill_path), "%s/%s", skills_dir_path, name);
-#if defined(__APPLE__) || defined(__linux__)
+#ifdef POSIX
         struct stat skill_st;
         if(stat(skill_path, &skill_st)) continue;
         int is_dir = S_ISDIR(skill_st.st_mode);
@@ -175,7 +176,7 @@ int skill_init() {
         }
         skill.content = skill_md.md_content;
         skill_list[skill_num++] = skill;
-#if defined(__APPLE__) || defined(__linux__)
+#ifdef POSIX
     }
     closedir(skills_dir);
 #elif defined(_WIN32)

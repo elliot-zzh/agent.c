@@ -16,4 +16,8 @@ int is_whitespace(char c);
 
 const char* get_home_path();
 
+#if defined(__APPLE__) || defined(__linux__)
+#define POSIX
+#endif
+
 #endif
