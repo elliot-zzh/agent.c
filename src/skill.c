@@ -59,9 +59,8 @@ Md parse_md(const char* path) {
     // TODO: process unexpected format
     // TODO: deal with line buffer overflow
     const size_t MAX_LINE_BUFFER = 4096;
-    const size_t MD_CONTENT_BLOCK = 1024;
     char line[MAX_LINE_BUFFER];
-    Md res = (Md) { 0, 0, 0, 0 };
+    Md res = {0};
     if(!fgets(line, MAX_LINE_BUFFER, f)) return res;
     if(!strcmp("---\n", line)) { // parse front format
         while(fgets(line, MAX_LINE_BUFFER, f)) {
@@ -88,20 +87,13 @@ Md parse_md(const char* path) {
             ++fm_idx;
         }
     }
-    size_t md_content_size = MD_CONTENT_BLOCK; // full capacity
-    size_t md_content_len = 0; // space taken up; '\0' not included
-    res.md_content = (char*)malloc(MD_CONTENT_BLOCK);
-    res.md_content[0] = '\0';
-    while(fgets(line, MAX_LINE_BUFFER, f)) {
-        size_t line_size = strlen(line);
-        if(line_size + md_content_len + 1 > md_content_size) {
-            size_t expand_blocks = (line_size + md_content_len + 1) / MD_CONTENT_BLOCK + 1;
-            res.md_content = (char*)realloc(res.md_content, expand_blocks * MD_CONTENT_BLOCK);
-            md_content_size = expand_blocks * MD_CONTENT_BLOCK;
-        }
-        strcat(res.md_content, line);
-        md_content_len += line_size;
+    StrBuf md_content = strbuf_create(1024);
+    while(fgets(line, MAX_LINE_BUFFER - 1, f)) {
+        line[MAX_LINE_BUFFER - 1] = '\0';
+        strbuf_append(&md_content, line);
     }
+    res.md_content = strbuf_compact(&md_content);
+    free(md_content.str);
     return res;
 }
 
@@ -196,36 +188,32 @@ int skill_close() {
 }
 
 char* render_catalog() {
-    const size_t RENDER_BLOCK = 1024;
     const size_t SKILL_DESC_CAP = 500; // TODO: make this configurable
-    size_t skill_catalog_size = RENDER_BLOCK;
-    size_t skill_catalog_len = 0;
-    char* skill_catalog = (char*)malloc(RENDER_BLOCK);
-    skill_catalog[0] = '\0';
+    StrBuf skill_catalog = strbuf_create(1024);
+    char skill_desc[SKILL_DESC_CAP + 16];
     for(size_t i = 0; i < skill_num; ++i) {
-        // assume the length of briefing is less than SKILL_DESC_CAP * 2
-        char* skill_desc = (char*)malloc(SKILL_DESC_CAP * 2);
-        snprintf(skill_desc, SKILL_DESC_CAP * 2, "- `%s`: %s\n", skill_list[i].name, skill_list[i].description);
-        size_t skill_desc_len = strlen(skill_desc);
-        // TOOD: refactor: pick the expanding logic to utils
-        if(skill_desc_len + skill_catalog_len + 1 > skill_catalog_size) {
-            size_t expand_blocks = (skill_desc_len + skill_catalog_len + 1) / RENDER_BLOCK + 1;
-            skill_catalog = (char*)realloc(skill_catalog, expand_blocks * RENDER_BLOCK);
-            skill_catalog_size = expand_blocks * RENDER_BLOCK;
+        if(!skill_list[i].description) {
+            snprintf(skill_desc, SKILL_DESC_CAP + 16, "- `%s`: empty description.\n", skill_list[i].name);
+        } else if(strlen(skill_list[i].description) > SKILL_DESC_CAP) {
+            char capped_desc[SKILL_DESC_CAP + 1];
+            capped_desc[SKILL_DESC_CAP] = '\0';
+            memcpy(capped_desc, skill_list[i].description, SKILL_DESC_CAP);
+            snprintf(skill_desc, SKILL_DESC_CAP + 16, "- `%s`: %s ...\n", skill_list[i].name, capped_desc);
+        } else {
+            snprintf(skill_desc, SKILL_DESC_CAP + 16, "- `%s`: %s\n", skill_list[i].name, skill_list[i].description);
         }
-        skill_catalog_len += skill_desc_len;
-        strcat(skill_catalog, skill_desc);
+        strbuf_append(&skill_catalog, skill_desc);
     }
     size_t skill_catalog_template_len = strlen(skill_catalog_template) - 2; // `%s` not included
-    size_t skill_catalog_wrapped_len = skill_catalog_template_len + skill_catalog_len;
+    size_t skill_catalog_wrapped_len = skill_catalog_template_len + skill_catalog.buf_len;
     char* skill_catalog_wrapped = (char*)malloc(skill_catalog_wrapped_len + 1);
-    snprintf(skill_catalog_wrapped, skill_catalog_wrapped_len + 1, skill_catalog_template, skill_catalog);
-    free(skill_catalog);
+    snprintf(skill_catalog_wrapped, skill_catalog_wrapped_len + 1, skill_catalog_template, skill_catalog.str);
+    free(skill_catalog.str);
     return skill_catalog_wrapped;
 }
 
 int load_skill_tool_call(const cJSON* json, char** content) {
-    cJSON* name = find_key(json, "name");
+    const cJSON* name = find_key(json, "name");
     if(!name) {
         // TODO: unified, reusable error construction
         *content = copy_string("error: missing argument `name`");

@@ -26,24 +26,14 @@ static char* build_body(const Session* session) {
     return body;
 }
 
-struct MemoryBuffer {
-    char* memory;
-    size_t size;
-};
 static size_t write_cb(char* contents, size_t size, size_t nmemb, void* userp) {
     size_t real_size = size * nmemb;
-    struct MemoryBuffer* mem = (struct MemoryBuffer*)userp;
-
-    char* ptr = realloc(mem->memory, mem->size + real_size + 1);
-    if(!ptr) {
-        // out of memory
-        return 0;
-    }
-
-    mem->memory = ptr;
-    memcpy(mem->memory + mem->size, contents, real_size);
-    mem->size += real_size;
-    mem->memory[mem->size] = '\0'; // ensure 0-termination
+    StrBuf* buf = (StrBuf*)userp;
+    int rc = strbuf_require(buf, buf->buf_len + real_size + 1);
+    if(rc) return 0;
+    memcpy(buf->str, contents, real_size);
+    buf->buf_len += real_size;
+    buf->str[buf->buf_len] = '\0'; // ensure 0-termination
     return real_size;
 }
 
@@ -100,11 +90,8 @@ int msg_send(const Session* session, const Config* config, Msg* msg, TokenStat* 
     curl_easy_setopt(curl, CURLOPT_URL, url);
     curl_easy_setopt(curl, CURLOPT_USERAGENT, "libcurl-agent/1.0");
 
-    struct MemoryBuffer mem;
-    mem.memory = (char*)malloc(sizeof(char) * 1);
-    mem.memory[0] = '\0';
-    mem.size = 0;
-    curl_easy_setopt(curl, CURLOPT_WRITEDATA, (void*)(&mem));
+    StrBuf buf = strbuf_create(2048);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, (void*)(&buf));
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_cb);
 
     // handle possible redirections
@@ -135,12 +122,12 @@ int msg_send(const Session* session, const Config* config, Msg* msg, TokenStat* 
         goto end;
     }
 
-    if(parse_response(mem.memory, msg, token_stat))
+    if(parse_response(buf.str, msg, token_stat))
         return_value = 1;
 
 end:
     free(json_body);
-    free(mem.memory);
+    free(buf.str);
     curl_slist_free_all(headers);
     curl_easy_cleanup(curl);
 

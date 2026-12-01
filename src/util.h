@@ -16,6 +16,24 @@ int is_whitespace(char c);
 
 const char* get_home_path();
 
+typedef struct StrBuf {
+    char* str;
+    size_t buf_size; // full capacity
+    size_t buf_len; // space taken. '\0' not included
+} StrBuf;
+
+StrBuf strbuf_create(size_t init_size);
+// ensure capacity >= expected
+// if already satisfied do nothing
+// expected length does not include the trailing '\0'
+// return non-zero if failing
+int strbuf_require(StrBuf* buf, size_t expected);
+// require + strcat
+int strbuf_append(StrBuf* buf, const char* s);
+// return a str with no extra space
+// the data is copied
+char* strbuf_compact(const StrBuf* buf);
+
 #if defined(__APPLE__) || defined(__linux__)
 #define POSIX
 #endif

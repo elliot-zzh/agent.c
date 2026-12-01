@@ -44,10 +44,7 @@ int run_shell(const char* command, char** res, size_t* res_len, int timeout_ms) 
     setpgid(pid, pid);
     // main process read output from cmd
     close(fds[1]);
-    const size_t block = 4096;
-    // size is buffer's size and len is the size of read data
-    size_t size = block, len = 0;
-    char* buf = malloc(size);
+    StrBuf buf = strbuf_create(1024);
     ssize_t n;
     struct timespec start;
     if(timeout_ms > 0) clock_gettime(CLOCK_MONOTONIC, &start);
@@ -72,20 +69,20 @@ int run_shell(const char* command, char** res, size_t* res_len, int timeout_ms) 
                 break;
             }
         }
-        n = read(fds[0], buf + len, size - len - 1);
+        n = read(fds[0], buf.str + buf.buf_len, buf.buf_size - buf.buf_len - 1);
         if(n <= 0) break;
-        len += n;
-        if(len + 1 >= size) buf = realloc(buf, size += block);
+        buf.buf_len += n;
+        strbuf_require(&buf, buf.buf_len + 1);
     }
-    buf[len] = '\0';
+    buf.str[buf.buf_len] = '\0';
     close(fds[0]);
 
     if(timedout) kill(-pid, SIGKILL);
 
     int status;
     waitpid(pid, &status, 0);
-    *res = buf;
-    *res_len = len;
+    *res = buf.str;
+    *res_len = buf.buf_len;
     
     if(timedout) return -2;
     if(WIFEXITED(status)) return WEXITSTATUS(status);
