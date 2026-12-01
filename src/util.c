@@ -57,7 +57,6 @@ StrBuf strbuf_create(size_t init_size) {
     return res;
 }
 int strbuf_require(StrBuf* buf, size_t expected) {
-    // TODO: process allocation failure later
     if(expected + 1 <= buf->buf_size) return 0;
     while(expected + 1 > buf->buf_size) buf->buf_size *= 2;
     char* ptr = (char*)realloc(buf->str, buf->buf_size);

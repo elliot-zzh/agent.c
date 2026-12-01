@@ -58,6 +58,7 @@ Md parse_md(const char* path) {
     FILE* f = fopen(path, "r");
     // TODO: process unexpected format
     // TODO: deal with line buffer overflow
+    // TODO: test win branch
     const size_t MAX_LINE_BUFFER = 4096;
     char line[MAX_LINE_BUFFER];
     Md res = {0};
