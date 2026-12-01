@@ -2,6 +2,7 @@
 #include "tool.h"
 #include "util.h"
 #include "user.h"
+#include "skill.h"
 
 #include <cJSON.h>
 #include <string.h>
@@ -36,7 +37,10 @@ static const char* SYSTEM_PROMPT =
 Session create_session(const char* hist_path, const Config* config) {
     Session session = {0};
     session.msgs = (Msg*)malloc(MAX_MSG_NUM * sizeof(Msg));
-    session.msgs[0].msg = copy_string(SYSTEM_PROMPT);
+    char* skill_catalog = render_catalog();
+    session.msgs[0].msg = (char*)malloc(strlen(SYSTEM_PROMPT) + strlen(skill_catalog) + 1);
+    strcpy(session.msgs[0].msg, SYSTEM_PROMPT);
+    strcat(session.msgs[0].msg, skill_catalog);
     session.msgs[0].role = "system";
     session.msgs[0].tool_calls = NULL;
     session.msgs[0].tool_call_num = 0;
