@@ -57,43 +57,49 @@ typedef struct Md {
 Md parse_md(const char* path) {
     FILE* f = fopen(path, "r");
     // TODO: process unexpected format
-    // TODO: deal with line buffer overflow
-#define MAX_LINE_BUFFER (4096)
-    char line[MAX_LINE_BUFFER];
+    StrBuf line = strbuf_create(1024);
     Md res = {0};
-    if(!fgets(line, MAX_LINE_BUFFER, f)) return res;
-    if(!strcmp("---\n", line)) { // parse front format
-        while(fgets(line, MAX_LINE_BUFFER, f)) {
-            if(!strcmp("---\n", line)) break;
-            ++res.fm_size;
-        }
-        rewind(f); // back to start
-        fgets(line, MAX_LINE_BUFFER, f); // read `---` and discard
-        res.fm_keys = (char**)malloc(sizeof(char*) * res.fm_size);
-        res.fm_contents = (char**)malloc(sizeof(char*) * res.fm_size);
+    if(!fgets(line.str, line.buf_size, f)) return res;
+    if(!strcmp("---\n", line.str)) { // parse front format
+#define MAX_FM_SIZE 1024
+        // it is unlikely for a md file to have an enormous frontmatter so fixed buffer
+        res.fm_keys = (char**)malloc(sizeof(char*) * MAX_FM_SIZE);
+        res.fm_contents = (char**)malloc(sizeof(char*) * MAX_FM_SIZE);
         size_t fm_idx = 0;
-        while(fgets(line, MAX_LINE_BUFFER, f)) {
-            if(!strcmp("---\n", line)) break;
-            char* p = strchr(line, ':');
+        while(fm_idx < MAX_FM_SIZE && fgets(line.str, line.buf_size, f)) {
+            line.buf_len = strlen(line.str);
+            while(line.buf_len >= line.buf_size - 1 && !is_whitespace(line.str[line.buf_len - 1])) {
+                strbuf_expand(&line);
+                fgets(line.str + line.buf_len, line.buf_size - line.buf_len, f);
+                line.buf_len += strlen(line.str + line.buf_len);
+            }
+            if(!strcmp("---\n", line.str)) break;
+            char* p = strchr(line.str, ':');
+            if(!p) continue; // skip lines missing `:`
             char* pt = p++;
-            // assume in the correct format
             while(*p && is_whitespace(*p)) ++p;
             *pt = '\0';
-            res.fm_keys[fm_idx] = malloc(strlen(line) + 1);
+            res.fm_keys[fm_idx] = malloc(strlen(line.str) + 1);
             res.fm_contents[fm_idx] = malloc(strlen(p) + 1);
-            strcpy(res.fm_keys[fm_idx], line);
+            strcpy(res.fm_keys[fm_idx], line.str);
             strcpy(res.fm_contents[fm_idx], p);
             res.fm_contents[fm_idx][strcspn(res.fm_contents[fm_idx], "\r\n")] = '\0';
             ++fm_idx;
         }
+        res.fm_size = fm_idx;
+        res.fm_keys = realloc(res.fm_keys, sizeof(char*) * res.fm_size);
+        res.fm_contents = realloc(res.fm_contents, sizeof(char*) * res.fm_size);
     }
     StrBuf md_content = strbuf_create(1024);
-    while(fgets(line, MAX_LINE_BUFFER - 1, f)) {
-        line[MAX_LINE_BUFFER - 1] = '\0';
-        strbuf_append(&md_content, line);
+    size_t n;
+    while((n = fread(md_content.str + md_content.buf_len, 1, md_content.buf_size - md_content.buf_len, f)) >= md_content.buf_size - md_content.buf_len) {
+        md_content.buf_len += n;
+        strbuf_expand(&md_content);
     }
-    res.md_content = strbuf_compact(&md_content);
-    free(md_content.str);
+    md_content.buf_len += n;
+    md_content.str[md_content.buf_len] = '\0';
+    strbuf_compact(&md_content);
+    res.md_content = md_content.str;
     return res;
 }
 
@@ -167,7 +173,15 @@ int skill_init() {
             free(skill_md.fm_keys[i]);
         }
         skill.content = skill_md.md_content;
-        skill_list[skill_num++] = skill;
+        if(!skill.name || !skill.description) {
+            // skip skills with incorrect frontmatter
+            free(skill.name);
+            free(skill.description);
+            free(skill.content);
+            free(skill.path);
+        } else {
+            skill_list[skill_num++] = skill;
+        }
 #ifdef POSIX
     }
     closedir(skills_dir);
@@ -193,9 +207,7 @@ char* render_catalog() {
     StrBuf skill_catalog = strbuf_create(1024);
     char skill_desc[SKILL_DESC_CAP * 2];
     for(size_t i = 0; i < skill_num; ++i) {
-        if(!skill_list[i].description) {
-            snprintf(skill_desc, SKILL_DESC_CAP * 2, "- `%s`: empty description.\n", skill_list[i].name);
-        } else if(strlen(skill_list[i].description) > SKILL_DESC_CAP) {
+        if(strlen(skill_list[i].description) > SKILL_DESC_CAP) {
             char capped_desc[SKILL_DESC_CAP + 1];
             capped_desc[SKILL_DESC_CAP] = '\0';
             memcpy(capped_desc, skill_list[i].description, SKILL_DESC_CAP);

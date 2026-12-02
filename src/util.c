@@ -56,12 +56,22 @@ StrBuf strbuf_create(size_t init_size) {
     res.str[0] = '\0';
     return res;
 }
-int strbuf_require(StrBuf* buf, size_t expected) {
-    if(expected + 1 <= buf->buf_size) return 0;
-    while(expected + 1 > buf->buf_size) buf->buf_size *= 2;
-    char* ptr = realloc(buf->str, buf->buf_size);
+int strbuf_expand(StrBuf* buf) {
+    size_t size = buf->buf_size * 2;
+    char* ptr = realloc(buf->str, size);
     if(!ptr) return -1;
     buf->str = ptr;
+    buf->buf_size = size;
+    return 0;
+}
+int strbuf_require(StrBuf* buf, size_t expected) {
+    if(expected + 1 <= buf->buf_size) return 0;
+    size_t size = buf->buf_size * 2;
+    while(expected + 1 > size) size *= 2;
+    char* ptr = realloc(buf->str, size);
+    if(!ptr) return -1;
+    buf->str = ptr;
+    buf->buf_size = size;
     return 0;
 }
 int strbuf_append(StrBuf* buf, const char* s) {
@@ -72,8 +82,7 @@ int strbuf_append(StrBuf* buf, const char* s) {
     buf->buf_len += s_len;
     return 0;
 }
-char* strbuf_compact(const StrBuf* buf) {
-    char* compact = malloc(buf->buf_len + 1);
-    memcpy(compact, buf->str, buf->buf_len + 1);
-    return compact;
+void strbuf_compact(StrBuf* buf) {
+    buf->buf_size = buf->buf_len + 1;
+    buf->str = realloc(buf->str, buf->buf_size);
 }
