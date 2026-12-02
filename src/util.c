@@ -6,7 +6,7 @@
 
 char* copy_string(const char* src) {
     if(!src) return NULL;
-    char* dst = (char*)malloc(strlen(src) + 1);
+    char* dst = malloc(strlen(src) + 1);
     if(!dst) return NULL;
     strcpy(dst, src);
     return dst;
@@ -48,8 +48,8 @@ const char* get_home_path() {
 #endif
 
 StrBuf strbuf_create(size_t init_size) {
-    StrBuf res = (StrBuf) {
-        .str = (char*)malloc(init_size),
+    StrBuf res = {
+        .str = malloc(init_size),
         .buf_size = init_size,
         .buf_len = 0,
     };
@@ -59,7 +59,7 @@ StrBuf strbuf_create(size_t init_size) {
 int strbuf_require(StrBuf* buf, size_t expected) {
     if(expected + 1 <= buf->buf_size) return 0;
     while(expected + 1 > buf->buf_size) buf->buf_size *= 2;
-    char* ptr = (char*)realloc(buf->str, buf->buf_size);
+    char* ptr = realloc(buf->str, buf->buf_size);
     if(!ptr) return -1;
     buf->str = ptr;
     return 0;
@@ -73,7 +73,7 @@ int strbuf_append(StrBuf* buf, const char* s) {
     return 0;
 }
 char* strbuf_compact(const StrBuf* buf) {
-    char* compact = (char*)malloc(buf->buf_len + 1);
+    char* compact = malloc(buf->buf_len + 1);
     memcpy(compact, buf->str, buf->buf_len + 1);
     return compact;
 }

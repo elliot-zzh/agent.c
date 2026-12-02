@@ -58,7 +58,7 @@ int run_shell(const char* command, char** res, size_t* res_len, int timeout_ms) 
                 timedout = 1;
                 break;
             }
-            struct pollfd p = (struct pollfd) { .fd = fds[0], .events = POLLIN };
+            struct pollfd p = { .fd = fds[0], .events = POLLIN };
             int poll_status = poll(&p, 1, (int)(left * 1000) + 1);
             if(poll_status == 0) {
                 timedout = 1;
@@ -122,13 +122,13 @@ int shell_tool_call(const cJSON* json, char** content) {
         return rc;
     } else if(rc == -2) { // timeout
         size_t err_len = strlen(ERR_SHELL_TIMEOUT);
-        *content = (char*)malloc(sizeof(char) * (out_len + err_len + 1));
+        *content = (char*)malloc(out_len + err_len + 1);
         memcpy(*content, out, out_len);
         memcpy(*content + out_len, ERR_SHELL_TIMEOUT, err_len + 1);
     } else {
         char head[32];
         int n = snprintf(head, sizeof(head), "\nexit code: %d\n", rc);
-        *content = (char*)malloc(sizeof(char) * (out_len + n + 1));
+        *content = (char*)malloc(out_len + n + 1);
         memcpy(*content, out, out_len);
         memcpy(*content + out_len, head, n + 1);
     }

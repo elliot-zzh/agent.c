@@ -58,7 +58,6 @@ Md parse_md(const char* path) {
     FILE* f = fopen(path, "r");
     // TODO: process unexpected format
     // TODO: deal with line buffer overflow
-    // TODO: test win branch
 #define MAX_LINE_BUFFER (4096)
     char line[MAX_LINE_BUFFER];
     Md res = {0};
@@ -80,8 +79,8 @@ Md parse_md(const char* path) {
             // assume in the correct format
             while(*p && is_whitespace(*p)) ++p;
             *pt = '\0';
-            res.fm_keys[fm_idx] = (char*)malloc(strlen(line) + 1);
-            res.fm_contents[fm_idx] = (char*)malloc(strlen(p) + 1);
+            res.fm_keys[fm_idx] = malloc(strlen(line) + 1);
+            res.fm_contents[fm_idx] = malloc(strlen(p) + 1);
             strcpy(res.fm_keys[fm_idx], line);
             strcpy(res.fm_contents[fm_idx], p);
             res.fm_contents[fm_idx][strcspn(res.fm_contents[fm_idx], "\r\n")] = '\0';
@@ -159,7 +158,7 @@ int skill_init() {
         for(size_t i = 0; i < skill_md.fm_size; ++i) {
             if(!strcmp(skill_md.fm_keys[i], "name")) {
                 skill.name = skill_md.fm_contents[i];
-            } else if (!strcmp(skill_md.fm_keys[i], "description")) {
+            } else if(!strcmp(skill_md.fm_keys[i], "description")) {
                 skill.description = skill_md.fm_contents[i];
             } else {
                 // omit and free other metadata
@@ -208,7 +207,7 @@ char* render_catalog() {
     }
     size_t skill_catalog_template_len = strlen(skill_catalog_template) - 2; // `%s` not included
     size_t skill_catalog_wrapped_len = skill_catalog_template_len + skill_catalog.buf_len;
-    char* skill_catalog_wrapped = (char*)malloc(skill_catalog_wrapped_len + 1);
+    char* skill_catalog_wrapped = malloc(skill_catalog_wrapped_len + 1);
     snprintf(skill_catalog_wrapped, skill_catalog_wrapped_len + 1, skill_catalog_template, skill_catalog.str);
     free(skill_catalog.str);
     return skill_catalog_wrapped;
@@ -231,7 +230,7 @@ int load_skill_tool_call(const cJSON* json, char** content) {
                 + strlen(name->valuestring)
                 + strlen(skill_list[i].path)
                 + strlen(skill_list[i].content);
-            *content = (char*)malloc(skill_load_res_len + 1);
+            *content = malloc(skill_load_res_len + 1);
             snprintf(*content, skill_load_res_len + 1, skill_load_template, name->valuestring, skill_list[i].path, skill_list[i].content);
             return 0;
         }

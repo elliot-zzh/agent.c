@@ -36,9 +36,9 @@ static const char* SYSTEM_PROMPT =
 
 Session create_session(const char* hist_path, const Config* config) {
     Session session = {0};
-    session.msgs = (Msg*)malloc(MAX_MSG_NUM * sizeof(Msg));
+    session.msgs = malloc(MAX_MSG_NUM * sizeof(Msg));
     char* skill_catalog = render_catalog();
-    session.msgs[0].msg = (char*)malloc(strlen(SYSTEM_PROMPT) + strlen(skill_catalog) + 1);
+    session.msgs[0].msg = malloc(strlen(SYSTEM_PROMPT) + strlen(skill_catalog) + 1);
     strcpy(session.msgs[0].msg, SYSTEM_PROMPT);
     strcat(session.msgs[0].msg, skill_catalog);
     free(skill_catalog);

@@ -17,7 +17,7 @@ static size_t tool_num = 0;
 #define ERR_TOOL_NOT_FOUND "error: tool not found"
 
 void tool_list_init(void) {
-    tool_list = (Tool*)malloc(sizeof(Tool) * MAX_TOOL_NUM);
+    tool_list = malloc(sizeof(Tool) * MAX_TOOL_NUM);
 
     // add built-in tools
 
