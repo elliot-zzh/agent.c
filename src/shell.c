@@ -93,9 +93,115 @@ int run_shell(const char* command, char** res, size_t* res_len, int timeout_ms) 
 
 #ifdef _WIN32
 
+#include <windows.h>
+#include <wchar.h>
+
+typedef struct ReaderCtx {
+    HANDLE pipe_read;
+    StrBuf buf;
+} ReaderCtx;
+
+static DWORD WINAPI reader_thread(LPVOID arg) {
+    ReaderCtx* ctx = (ReaderCtx*)arg;
+    return 0;
+}
+
 // TODO: implement shell runner for Windows
 int run_shell(const char* command, char** res, size_t* res_len, int timeout_ms) {
+    int rc = 0, timedout = 0;
+    DWORD exit_code = 0;
 
+    HANDLE pipe_read = NULL, pipe_write = NULL;
+    HANDLE job = NULL, reader = NULL;
+    PROCESS_INFORMATION pi = {0};
+    SECURITY_ATTRIBUTES sa = {
+        .nLength = sizeof(sa),
+        .bInheritHandle = TRUE,
+        .lpSecurityDescriptor = NULL,
+    };
+    wchar_t* cmd_w = NULL; // TODO: generate runnable command
+    ReaderCtx ctx = { .pipe_read = NULL, .buf = strbuf_create(1024) };
+    STARTUPINFOW si = {0};
+    HANDLE nul_device = NULL;
+
+    if(!CreatePipe(&pipe_read, &pipe_write, &sa, 0)) goto end;
+    SetHandleInformation(pipe_read, HANDLE_FLAG_INHERIT, 0);
+
+    // nul device to ensure the child process does not wait on stdin
+    nul_device = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if(nul_device == INVALID_HANDLE_VALUE) goto end;
+
+    si.cb = sizeof(si);
+    si.dwFlags = STARTF_USESTDHANDLES;
+    si.hStdInput = nul_device;
+    si.hStdOutput = pipe_write;
+    si.hStdError = pipe_write;
+
+    job = CreateJobObjectW(NULL, NULL);
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits = {0};
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    if(!SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof(limits))) goto end;
+
+    // suspend the process before adding it to the process group
+    if(!CreateProcessW(
+        NULL, cmd_w, NULL, NULL,
+        TRUE, // inherit handles
+        CREATE_SUSPENDED | CREATE_NO_WINDOW,
+        NULL, NULL,
+        &si, &pi
+    ))
+        goto end;
+    CloseHandle(pipe_write);
+    pipe_write = NULL;
+
+    if(!AssignProcessToJobObject(job, pi.hProcess)) {
+        TerminateProcess(pi.hProcess, 1);
+        goto end;
+    }
+    ResumeThread(pi.hThread);
+
+    ctx.pipe_read = pipe_read;
+    reader = CreateThread(NULL, 0, reader_thread, &ctx, 0, NULL);
+    if(!reader) {
+        TerminateJobObject(job, 1);
+        goto end;
+    }
+
+    DWORD timeout_ms_w = timeout_ms > 0 ? (DWORD)timeout_ms : INFINITE;
+    ULONGLONG deadline = timeout_ms > 0 ? GetTickCount64() + (ULONGLONG)timeout_ms : 0;
+    if(WaitForSingleObject(reader, timeout_ms_w) == WAIT_TIMEOUT) {
+        timedout = 1;
+        TerminateJobObject(job, 1);
+    }
+    WaitForSingleObject(reader, INFINITE); // wait for reader termination
+
+    // the job might still be running after the pipe's closed
+    // wait for the process to finish
+    // wait for the time remaining
+    if(WaitForSingleObject(pi.hProcess, deadline > GetTickCount64() ? deadline - GetTickCount64() : 0) == WAIT_TIMEOUT) {
+        timedout = 1;
+        TerminateJobObject(job, 1);
+    }
+    WaitForSingleObject(pi.hProcess, INFINITE); // wait for process termination
+
+    GetExitCodeProcess(pi.hProcess, &exit_code);
+    rc = timedout ? -2 : (int)exit_code;
+    strbuf_compact(&ctx.buf);
+    *res = ctx.buf.str;
+    *res_len = ctx.buf.buf_len;
+    ctx.buf.str = NULL; // remove ownership
+
+end:
+    if(pipe_write) CloseHandle(pipe_write);
+    if(pipe_read) CloseHandle(pipe_read);
+    if(nul_device != INVALID_HANDLE_VALUE) CloseHandle(nul_device);
+    if(reader) CloseHandle(reader);
+    if(pi.hThread) CloseHandle(pi.hThread);
+    if(pi.hProcess) CloseHandle(pi.hProcess);
+    if(job) CloseHandle(job);
+    free(cmd_w);
+    free(ctx.buf.str);
+    return rc;
 }
 
 #endif
