@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <cJSON.h>
 
+#define VERSION "v0.1.0"
+
 // return a heap copy of src; caller must free it
 // return NULL when src is NULL or allocation fails
 char* copy_string(const char* src);

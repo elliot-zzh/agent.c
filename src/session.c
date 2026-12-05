@@ -34,7 +34,7 @@ static const char* SYSTEM_PROMPT =
     "- Use formatting (lists, code blocks, headings) only when it improves\n"
     "  readability.\n";
 
-Session create_session(const char* hist_path, const Config* config) {
+Session create_session(const Config* config) {
     Session session = {0};
     session.msgs = malloc(MAX_MSG_NUM * sizeof(Msg));
     char* skill_catalog = render_catalog();
@@ -46,7 +46,7 @@ Session create_session(const char* hist_path, const Config* config) {
     session.msgs[0].tool_calls = NULL;
     session.msgs[0].tool_call_num = 0;
     session.rounds = 1;
-    session.path = copy_string(hist_path);
+    session.path = NULL; // no persistent session storage
     session.model = copy_string(config->model_id);
     // default: thinking on, reasoning high
     // TODO: make this configurable

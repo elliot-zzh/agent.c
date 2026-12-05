@@ -48,7 +48,7 @@ TokenStat parse_token_stat(const cJSON* json);
 
 // return an empty, brand-new session
 // should include a system prompt with the role "system"
-Session create_session(const char* hist_path, const Config* config);
+Session create_session(const Config* config);
 
 // return an empty Session if the file does not exist
 Session read_session(const char* path);

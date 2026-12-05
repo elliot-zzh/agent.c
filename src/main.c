@@ -13,7 +13,6 @@ int main(int argc, char **argv)
 
     skill_init();
     tool_list_init();
-    greetings();
 
     err = term_loop(argc, argv);
 
