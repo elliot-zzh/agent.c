@@ -104,6 +104,13 @@ typedef struct ReaderCtx {
 
 static DWORD WINAPI reader_thread(LPVOID arg) {
     ReaderCtx* ctx = (ReaderCtx*)arg;
+    DWORD n = 0;
+    for(;;) {
+        if(!ReadFile(ctx->pipe_read, ctx->buf.str + ctx->buf.buf_len, ctx->buf.buf_size - ctx->buf.buf_len, &n, NULL)) break;
+        ctx->buf.buf_len += n;
+        strbuf_require(&ctx->buf, ctx->buf.buf_len + 1);
+    }
+    ctx->buf.str[ctx->buf.buf_len] = '\0';
     return 0;
 }
 
@@ -141,7 +148,7 @@ static char* char_to_base64(const unsigned char* in, int len) {
 }
 
 static wchar_t* cmd_builder(const char* cmd) {
-    const char* prefix = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; ";
+    const char* prefix = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $ProgressPreference='SilentlyContinue';";
     size_t prefix_len = strlen(prefix);
     char* cmd_prefixed = malloc(strlen(prefix) + strlen(cmd) + 1);
     memcpy(cmd_prefixed, prefix, prefix_len);
