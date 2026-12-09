@@ -152,7 +152,8 @@ static wchar_t* cmd_builder(const char* cmd) {
     // remove `#< CLIXML...` junk
     const char* cmd_wrapper = "[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
         "$ProgressPreference='SilentlyContinue';"
-        "$Error.Clear(); & { %s } *>&1 | Out-String; if($Error.Count -gt 0) { exit 1 }";
+        // trade-off: exit 1 if any error was recorded, even if the command handled it with try/catch.
+        "$Error.Clear(); & {\n%s\n} *>&1 | Out-String; if($Error.Count -gt 0) { exit 1 }";
     size_t wrapper_len = strlen(cmd_wrapper) - 2;
     char* cmd_wrapped = malloc(wrapper_len + strlen(cmd) + 1);
     sprintf(cmd_wrapped, cmd_wrapper, cmd);
@@ -161,6 +162,7 @@ static wchar_t* cmd_builder(const char* cmd) {
     if(!cmd_w) return NULL;
     char* cmd_w_base64 = char_to_base64((unsigned char*)cmd_w, (cmd_w_len - 1) * sizeof(wchar_t));
     free(cmd_w);
+    free(cmd_wrapped);
     const char* template = "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -NonInteractive -EncodedCommand %s";
     char* res = malloc(strlen(template) - 2 + strlen(cmd_w_base64) + 1);
     sprintf(res, template, cmd_w_base64);
