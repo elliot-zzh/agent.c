@@ -148,13 +148,16 @@ static char* char_to_base64(const unsigned char* in, int len) {
 }
 
 static wchar_t* cmd_builder(const char* cmd) {
-    const char* prefix = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $ProgressPreference='SilentlyContinue';";
-    size_t prefix_len = strlen(prefix);
-    char* cmd_prefixed = malloc(strlen(prefix) + strlen(cmd) + 1);
-    memcpy(cmd_prefixed, prefix, prefix_len);
-    strcpy(cmd_prefixed + prefix_len, cmd);
+    // ensure UTF-8 output processing
+    // remove `#< CLIXML...` junk
+    const char* cmd_wrapper = "[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
+        "$ProgressPreference='SilentlyContinue';"
+        "$Error.Clear(); & { %s } *>&1 | Out-String; if($Error.Count -gt 0) { exit 1 }";
+    size_t wrapper_len = strlen(cmd_wrapper) - 2;
+    char* cmd_wrapped = malloc(wrapper_len + strlen(cmd) + 1);
+    sprintf(cmd_wrapped, cmd_wrapper, cmd);
     int cmd_w_len;
-    wchar_t* cmd_w = utf8_to_wide(cmd_prefixed, &cmd_w_len);
+    wchar_t* cmd_w = utf8_to_wide(cmd_wrapped, &cmd_w_len);
     if(!cmd_w) return NULL;
     char* cmd_w_base64 = char_to_base64((unsigned char*)cmd_w, (cmd_w_len - 1) * sizeof(wchar_t));
     free(cmd_w);
