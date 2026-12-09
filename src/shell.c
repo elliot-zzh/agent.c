@@ -107,9 +107,62 @@ static DWORD WINAPI reader_thread(LPVOID arg) {
     return 0;
 }
 
+static const char base64_table[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+static char* char_to_base64(const unsigned char* in, int len) {
+    size_t i, j = 0;
+
+    char* out = malloc((4 * ((len + 2) / 3) + 1) * sizeof(wchar_t));
+
+    for (i = 0; i + 2 < len; i += 3) {
+        unsigned v = (in[i] << 16) | (in[i + 1] << 8) | in[i + 2];
+        out[j++] = base64_table[(v >> 18) & 63];
+        out[j++] = base64_table[(v >> 12) & 63];
+        out[j++] = base64_table[(v >> 6) & 63];
+        out[j++] = base64_table[v & 63];
+    }
+
+    size_t rem = len - i;
+    if (rem == 1) {
+        unsigned v = in[i] << 16;
+        out[j++] = base64_table[(v >> 18) & 63];
+        out[j++] = base64_table[(v >> 12) & 63];
+        out[j++] = '=';
+        out[j++] = '=';
+    } else if (rem == 2) {
+        unsigned v = (in[i] << 16) | (in[i + 1] << 8);
+        out[j++] = base64_table[(v >> 18) & 63];
+        out[j++] = base64_table[(v >> 12) & 63];
+        out[j++] = base64_table[(v >> 6) & 63];
+        out[j++] = '=';
+    }
+    out[j] = '\0';
+    return out;
+}
+
+static wchar_t* cmd_builder(const char* cmd) {
+    const char* prefix = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; ";
+    size_t prefix_len = strlen(prefix);
+    char* cmd_prefixed = malloc(strlen(prefix) + strlen(cmd) + 1);
+    memcpy(cmd_prefixed, prefix, prefix_len);
+    strcpy(cmd_prefixed + prefix_len, cmd);
+    int cmd_w_len;
+    wchar_t* cmd_w = utf8_to_wide(cmd_prefixed, &cmd_w_len);
+    if(!cmd_w) return NULL;
+    char* cmd_w_base64 = char_to_base64((unsigned char*)cmd_w, (cmd_w_len - 1) * sizeof(wchar_t));
+    free(cmd_w);
+    const char* template = "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -NonInteractive -EncodedCommand %s";
+    char* res = malloc(strlen(template) - 2 + strlen(cmd_w_base64) + 1);
+    sprintf(res, template, cmd_w_base64);
+    wchar_t* out = utf8_to_wide(res, NULL);
+    free(res);
+    free(cmd_w_base64);
+    return out;
+}
+
 // TODO: implement shell runner for Windows
 int run_shell(const char* command, char** res, size_t* res_len, int timeout_ms) {
-    int rc = 0, timedout = 0;
+    int rc = -1, timedout = 0;
     DWORD exit_code = 0;
 
     HANDLE pipe_read = NULL, pipe_write = NULL;
@@ -120,10 +173,13 @@ int run_shell(const char* command, char** res, size_t* res_len, int timeout_ms) 
         .bInheritHandle = TRUE,
         .lpSecurityDescriptor = NULL,
     };
-    wchar_t* cmd_w = NULL; // TODO: generate runnable command
+    wchar_t* cmd_w = NULL;
     ReaderCtx ctx = { .pipe_read = NULL, .buf = strbuf_create(1024) };
     STARTUPINFOW si = {0};
     HANDLE nul_device = NULL;
+
+    cmd_w = cmd_builder(command);
+    if(!cmd_w) goto end;
 
     if(!CreatePipe(&pipe_read, &pipe_write, &sa, 0)) goto end;
     SetHandleInformation(pipe_read, HANDLE_FLAG_INHERIT, 0);
@@ -187,7 +243,6 @@ int run_shell(const char* command, char** res, size_t* res_len, int timeout_ms) 
 
     GetExitCodeProcess(pi.hProcess, &exit_code);
     rc = timedout ? -2 : (int)exit_code;
-    strbuf_compact(&ctx.buf);
     *res = ctx.buf.str;
     *res_len = ctx.buf.buf_len;
     ctx.buf.str = NULL; // remove ownership
@@ -195,7 +250,7 @@ int run_shell(const char* command, char** res, size_t* res_len, int timeout_ms) 
 end:
     if(pipe_write) CloseHandle(pipe_write);
     if(pipe_read) CloseHandle(pipe_read);
-    if(nul_device != INVALID_HANDLE_VALUE) CloseHandle(nul_device);
+    if(nul_device && nul_device != INVALID_HANDLE_VALUE) CloseHandle(nul_device);
     if(reader) CloseHandle(reader);
     if(pi.hThread) CloseHandle(pi.hThread);
     if(pi.hProcess) CloseHandle(pi.hProcess);

@@ -45,6 +45,20 @@ const char* get_home_path() {
 const char* get_home_path() {
     return getenv("USERPROFILE");
 }
+
+wchar_t* utf8_to_wide(const char* utf8, int* len) {
+    // extract length for malloc
+    int len_ = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8, -1, NULL, 0);
+    if(len_ == 0) return NULL;
+    wchar_t* wide = malloc(sizeof(wchar_t) * len_);
+    if(!wide) return NULL;
+    if(MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8, -1, wide, len_) == 0) {
+        free(wide);
+        return NULL;
+    }
+    if(len) *len = len_;
+    return wide;
+}
 #endif
 
 StrBuf strbuf_create(size_t init_size) {

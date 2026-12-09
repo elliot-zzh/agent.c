@@ -122,7 +122,9 @@ int skill_init() {
     WIN32_FIND_DATAA fd;
     char skills_dir_path_finder[2048];
     snprintf(skills_dir_path_finder, sizeof(skills_dir_path_finder), "%s\\*", skills_dir_path);
-    HANDLE h = FindFirstFileA(skills_dir_path_finder, &fd);
+    wchar_t* skills_dir_path_finder_w = utf8_to_wide(skills_dir_path_finder, NULL);
+    if(!skills_dir_path_finder_w) return -1;
+    HANDLE h = FindFirstFileW(skills_dir_path_finder_w, &fd);
     if(h == INVALID_HANDLE_VALUE) return 0;
     do {
         const char* name = fd.cFileName;

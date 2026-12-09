@@ -40,4 +40,8 @@ void strbuf_compact(StrBuf* buf);
 #define POSIX
 #endif
 
+#ifdef _WIN32
+wchar_t* utf8_to_wide(const char* utf8, int* len);
+#endif
+
 #endif
