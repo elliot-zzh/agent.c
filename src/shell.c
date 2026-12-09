@@ -245,7 +245,7 @@ int run_shell(const char* command, char** res, size_t* res_len, int timeout_ms) 
     // the job might still be running after the pipe's closed
     // wait for the process to finish
     // wait for the time remaining
-    if(WaitForSingleObject(pi.hProcess, deadline > GetTickCount64() ? deadline - GetTickCount64() : 0) == WAIT_TIMEOUT) {
+    if(timeout_ms > 0 && WaitForSingleObject(pi.hProcess, deadline > GetTickCount64() ? deadline - GetTickCount64() : 0) == WAIT_TIMEOUT) {
         timedout = 1;
         TerminateJobObject(job, 1);
     }
