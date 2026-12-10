@@ -48,9 +48,8 @@ Session create_session(const Config* config) {
     session.rounds = 1;
     session.path = NULL; // no persistent session storage
     session.model = copy_string(config->model_id);
-    // default: thinking on, reasoning high
-    // TODO: make this configurable
-    session.thinking = THINKING_ON;
+    // default: reasoning high
+    // TODO: make default behavior more reasonable
     strcpy(session.reasoning_effort, "high");
     return session;
 }
@@ -62,11 +61,6 @@ void free_session(Session session) {
 }
 
 int add_msg(Session* session, const char* msg) {
-}
-
-void thinking_on(Session* session) {
-}
-void thinking_off(Session* session) {
 }
 
 void set_reasoning_effort(Session* session, const char* effort) {
@@ -145,16 +139,7 @@ cJSON* build_session(const Session* session) {
     // OpenRouter uses `reasoning.effort`; not supported
     cJSON* reasoning_effort = cJSON_CreateString(session->reasoning_effort);
     cJSON_AddItemToObject(json, "reasoning_effort", reasoning_effort);
-
-    // FIXME: this is neither standard nor convention, and will be rejected. should set `none` for `reasoning_effort`, or put it in `extra_body`
-    // "thinking": { "type": "enabled" }
-    cJSON* thinking = cJSON_CreateObject();
-    cJSON* type;
-    if(session->thinking == THINKING_ON) type = cJSON_CreateString("enabled");
-    else type = cJSON_CreateString("disabled");
-    cJSON_AddItemToObject(thinking, "type", type);
-    cJSON_AddItemToObject(json, "thinking", thinking);
-
+    
     // "messages": [{"role": "xxx", "content": "xxx"}]
     cJSON* messages = cJSON_CreateArray();
     for(int i = 0; i < session->rounds; ++i) {

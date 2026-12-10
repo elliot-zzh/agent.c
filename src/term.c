@@ -13,8 +13,6 @@ const char* greeting_msg = "agent.c " VERSION "\n"
     "type `/quit` or `/exit` to exit the app\n"
     "type `/thinking` to check the thinking level\n"
     "type `/model` to check the current model\n"
-    "type `/thinking enabled` to turn on thinking\n"
-    "type `/thinking disabled` to turn off thinking\n"
     "type `/thinking high` to set reasoning efforts to `high`\n"
     "type `/model model-id` to change the model used in this session\n"
     "type `/status` to inspect context information\n";
@@ -83,12 +81,7 @@ int term_loop(int argc, char** argv) {
             while(is_whitespace(*path)) ++path;
             session = read_session(path);
         } else if(!strcmp(input, "/thinking")) {
-            if(!session.thinking) printf("thinking: disabled\n");
-            else printf("thinking: enabled; effort: %s\n", session.reasoning_effort);
-        } else if(!strcmp(input, "/thinking enabled")) {
-            thinking_on(&session);
-        } else if(!strcmp(input, "/thinking disabled")) {
-            thinking_off(&session);
+            printf("effort: %s\n", session.reasoning_effort);
         } else if(!strncmp(input, "/thinking", 9) && is_whitespace(input[9])) {
             char* level = input + 9;
             while(is_whitespace(*level)) ++level;

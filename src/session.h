@@ -20,9 +20,6 @@ typedef struct TokenStat {
     float cache_hit_rate;
 } TokenStat;
 
-#define THINKING_ON 1
-#define THINKING_OFF 0
-
 // TODO: support dynamic growth
 #define MAX_MSG_NUM 1024
 
@@ -32,7 +29,6 @@ typedef struct Session {
     char* path; // where the session history is stored
     char* model; // the model id
     unsigned int rounds;
-    int thinking;
     char reasoning_effort[8]; // usually short, like "minimal", "low", "medium", "high", "xhigh", or "max"
     TokenStat token_stat;
 } Session;
@@ -58,9 +54,6 @@ cJSON* build_session(const Session* session);
 void free_session(Session session);
 
 // utilities to change session setttings
-void thinking_on(Session* session);
-void thinking_off(Session* session);
-
 void set_reasoning_effort(Session* session, const char* effort);
 
 void set_model(Session* session, const char* model_id);
