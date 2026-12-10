@@ -142,9 +142,11 @@ cJSON* build_session(const Session* session) {
     cJSON* stream = cJSON_CreateBool(0);
     cJSON_AddItemToObject(json, "stream", stream);
 
+    // OpenRouter uses `reasoning.effort`; not supported
     cJSON* reasoning_effort = cJSON_CreateString(session->reasoning_effort);
     cJSON_AddItemToObject(json, "reasoning_effort", reasoning_effort);
 
+    // FIXME: this is neither standard nor convention, and will be rejected. should set `none` for `reasoning_effort`, or put it in `extra_body`
     // "thinking": { "type": "enabled" }
     cJSON* thinking = cJSON_CreateObject();
     cJSON* type;

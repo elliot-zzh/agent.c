@@ -172,7 +172,6 @@ static wchar_t* cmd_builder(const char* cmd) {
     return out;
 }
 
-// TODO: implement shell runner for Windows
 int run_shell(const char* command, char** res, size_t* res_len, int timeout_ms) {
     int rc = -1, timedout = 0;
     DWORD exit_code = 0;

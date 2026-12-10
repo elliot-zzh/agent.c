@@ -8,7 +8,6 @@
 #include <cJSON.h>
 #include <string.h>
 
-// TODO: use hash table
 static Tool* tool_list;
 static size_t tool_num = 0;
 
