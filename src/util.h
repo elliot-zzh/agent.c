@@ -10,11 +10,13 @@
 // return NULL when src is NULL or allocation fails
 char* copy_string(const char* src);
 
+// remove all whitespace at the start and the end of the string
+// in-place op
+char* trim(char* str);
+
 // return NULL if not found
 const cJSON* find_key(const cJSON* node, const char* key);
 const cJSON* find_index(const cJSON* node, size_t idx);
-
-int is_whitespace(char c);
 
 const char* get_home_path();
 

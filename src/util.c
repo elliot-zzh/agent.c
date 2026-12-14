@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <cJSON.h>
+#include <ctype.h>
 
 char* copy_string(const char* src) {
     if(!src) return NULL;
@@ -10,6 +11,17 @@ char* copy_string(const char* src) {
     if(!dst) return NULL;
     strcpy(dst, src);
     return dst;
+}
+
+char* trim(char* str) {
+    char* start = str;
+    if(!*start) return start;
+    while(isspace((unsigned char)*start)) ++start;
+    char* end = str + strlen(str) - 1;
+    while(end > start && isspace((unsigned char)*end)) --end;
+    end[1] = '\0';
+    memmove(str, start, end - start + 2);
+    return str;
 }
 
 const cJSON* find_key(const cJSON* node, const char* key) {
@@ -26,10 +38,6 @@ const cJSON* find_index(const cJSON* node, size_t idx) {
     node = node->child;
     for(size_t i = 0; node && i < idx; i++) node = node->next;
     return node;
-}
-
-int is_whitespace(char c) {
-    return c == ' ' || c == '\t' || c == '\r' || c =='\n';
 }
 
 #ifdef POSIX

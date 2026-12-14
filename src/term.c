@@ -5,6 +5,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
 #include <stdlib.h>
 
 const char* greeting_msg = "agent.c " VERSION "\n"
@@ -74,27 +75,27 @@ int term_loop(int argc, char** argv) {
         } else if(!strcmp(input, "/new")) {
             free_session(session);
             session = create_session(&config);
-        } else if(!strncmp(input, "/new", 4) && is_whitespace(input[4])) {
+        } else if(!strncmp(input, "/new", 4) && isspace((unsigned char)input[4])) {
             printf("--- session switched ---\n");
             free_session(session);
             char* path = input + 4;
-            while(is_whitespace(*path)) ++path;
+            while(isspace((unsigned char)*path)) ++path;
             session = read_session(path);
         } else if(!strcmp(input, "/thinking")) {
             printf("effort: %s\n", session.reasoning_effort);
-        } else if(!strncmp(input, "/thinking", 9) && is_whitespace(input[9])) {
+        } else if(!strncmp(input, "/thinking", 9) && isspace((unsigned char)input[9])) {
             char* level = input + 9;
-            while(is_whitespace(*level)) ++level;
+            while(isspace((unsigned char)*level)) ++level;
             strncpy(session.reasoning_effort, level, 7);
             session.reasoning_effort[7] = '\0';
         } else if(!strcmp(input, "/model")) {
             printf("model: %s\n", session.model);
-        } else if(!strncmp(input, "/model", 6) && is_whitespace(input[6])) {
+        } else if(!strncmp(input, "/model", 6) && isspace((unsigned char)input[6])) {
             if(strlen(input) == 6)
                 printf("error: missing argument for `/model`\n");
             else {
                 char* model_id = input + 6;
-                while(is_whitespace(*model_id)) ++model_id;
+                while(isspace((unsigned char)*model_id)) ++model_id;
                 free(session.model);
                 session.model = copy_string(model_id);
             }

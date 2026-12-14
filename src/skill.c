@@ -4,6 +4,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <ctype.h>
 
 #ifdef POSIX
 #include <dirent.h>
@@ -55,12 +56,17 @@ typedef struct Md {
 } Md;
 
 Md parse_md(const char* path) {
-    FILE* f = fopen(path, "r");
-    // TODO: process unexpected format
-    StrBuf line = strbuf_create(1024);
     Md res = {0};
-    if(!fgets(line.str, line.buf_size, f)) return res;
-    if(!strcmp("---\n", line.str)) { // parse front format
+    FILE* f = fopen(path, "r");
+    if(!f) return res;
+    StrBuf line = strbuf_create(1024);
+    if(!fgets(line.str, line.buf_size, f)) {
+        free(line.str);
+        fclose(f);
+        return res;
+    }
+    line.str = trim(line.str);
+    if(!strcmp("---", line.str)) { // parse front format
 #define MAX_FM_SIZE 1024
         // it is unlikely for a md file to have an enormous frontmatter so fixed buffer
         res.fm_keys = (char**)malloc(sizeof(char*) * MAX_FM_SIZE);
@@ -68,27 +74,42 @@ Md parse_md(const char* path) {
         size_t fm_idx = 0;
         while(fm_idx < MAX_FM_SIZE && fgets(line.str, line.buf_size, f)) {
             line.buf_len = strlen(line.str);
-            while(line.buf_len >= line.buf_size - 1 && !is_whitespace(line.str[line.buf_len - 1])) {
+            while(line.buf_len >= line.buf_size - 1 && !isspace((unsigned char)line.str[line.buf_len - 1])) {
                 strbuf_expand(&line);
                 fgets(line.str + line.buf_len, line.buf_size - line.buf_len, f);
                 line.buf_len += strlen(line.str + line.buf_len);
             }
-            if(!strcmp("---\n", line.str)) break;
+            line.str = trim(line.str);
+            if(!strcmp("---", line.str)) break;
             char* p = strchr(line.str, ':');
             if(!p) continue; // skip lines missing `:`
             char* pt = p++;
-            while(*p && is_whitespace(*p)) ++p;
-            *pt = '\0';
+            while(*p && isspace((unsigned char)*p)) ++p;
+            *pt = '\0'; // truncate at `:` to get the key
             res.fm_keys[fm_idx] = malloc(strlen(line.str) + 1);
             res.fm_contents[fm_idx] = malloc(strlen(p) + 1);
             strcpy(res.fm_keys[fm_idx], line.str);
             strcpy(res.fm_contents[fm_idx], p);
-            res.fm_contents[fm_idx][strcspn(res.fm_contents[fm_idx], "\r\n")] = '\0';
+            res.fm_keys[fm_idx] = trim(res.fm_keys[fm_idx]);
+            // unquote fm content if needed
+            // TODO: support unescaping when unquoting
+            size_t fm_content_len = strlen(res.fm_contents[fm_idx]);
+            if(fm_content_len > 1 && 
+                (
+                    (res.fm_contents[fm_idx][0] == '"' && res.fm_contents[fm_idx][fm_content_len - 1] == '"') ||
+                    (res.fm_contents[fm_idx][0] == '\'' && res.fm_contents[fm_idx][fm_content_len - 1] == '\'')
+                )
+            ) {
+                res.fm_contents[fm_idx][--fm_content_len] = '\0';
+                memmove(res.fm_contents[fm_idx], res.fm_contents[fm_idx] + 1, fm_content_len + 1);
+            }
             ++fm_idx;
         }
         res.fm_size = fm_idx;
         res.fm_keys = realloc(res.fm_keys, sizeof(char*) * res.fm_size);
         res.fm_contents = realloc(res.fm_contents, sizeof(char*) * res.fm_size);
+    } else {
+        rewind(f); // recover the first line if no frontmatter is found
     }
     StrBuf md_content = strbuf_create(1024);
     size_t n;
@@ -100,6 +121,7 @@ Md parse_md(const char* path) {
     md_content.str[md_content.buf_len] = '\0';
     strbuf_compact(&md_content);
     res.md_content = md_content.str;
+    fclose(f);
     return res;
 }
 
@@ -158,7 +180,7 @@ int skill_init() {
             // if the skill A is a single file i.e. ~/.agent/skills/A.md
             // skill.path is ~/.agents/skills
             char* dot = strrchr(name, '.');
-            if(!dot || strcmp(dot, ".md") && strcmp(dot, ".MD")) continue; // filter md files
+            if(!dot || (strcmp(dot, ".md") && strcmp(dot, ".MD"))) continue; // filter md files
             skill.path = copy_string(skills_dir_path);
             strcpy(skill_md_path, skill_path);
         }
@@ -175,8 +197,9 @@ int skill_init() {
             free(skill_md.fm_keys[i]);
         }
         skill.content = skill_md.md_content;
-        if(!skill.name || !skill.description) {
+        if(!skill.name || !skill.description || !*skill.name || skill_num >= MAX_SKILL_NUM) {
             // skip skills with incorrect frontmatter
+            // or when skill list is filled
             free(skill.name);
             free(skill.description);
             free(skill.content);
@@ -199,6 +222,7 @@ int skill_close() {
         free(skill_list[i].path);
         free(skill_list[i].name);
         free(skill_list[i].description);
+        free(skill_list[i].content);
     }
     return 0;
 }
