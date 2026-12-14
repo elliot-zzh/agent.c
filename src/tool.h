@@ -30,6 +30,7 @@ void tool_list_close(void);
 int register_tool(Tool tool);
 cJSON* build_tool_list(void);
 
+// will drop any corrupted tool call json
 ToolResult tool_call(ToolCall tool_call);
 cJSON* build_tool_calls(ToolCall* tool_calls, size_t n);
 size_t parse_tool_calls(const cJSON* json, ToolCall** tool_calls); // return the number of calls

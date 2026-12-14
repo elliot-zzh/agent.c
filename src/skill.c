@@ -55,6 +55,7 @@ typedef struct Md {
     char* md_content; // markdown body
 } Md;
 
+// currently limited support for frontmatter features, given the usual shape of SKILL.md's frontmatter
 Md parse_md(const char* path) {
     Md res = {0};
     FILE* f = fopen(path, "r");

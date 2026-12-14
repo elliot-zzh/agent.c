@@ -128,22 +128,26 @@ size_t parse_tool_calls(const cJSON* json, ToolCall** tool_calls) {
     // count tool calls
     size_t tool_call_num = 0;
     for(cJSON* node = json->child; node; node = node->next) ++tool_call_num;
-    *tool_calls = (ToolCall*)malloc(sizeof(ToolCall) * tool_call_num);
+    *tool_calls = malloc(sizeof(ToolCall) * tool_call_num);
     size_t i = 0;
-    for(cJSON* node = json->child; node; node = node->next, ++i) {
+    for(cJSON* node = json->child; node; node = node->next) {
         // { "id": xxx, "function": { "name": xxx, "arguments": xxx}}
-        // TODO: handle unexpected parsing
-        char* id = copy_string(find_key(node, "id")->valuestring);
-        const cJSON* function = find_key(node, "function");
-        char* name = copy_string(find_key(function, "name")->valuestring);
-        char* arguments = copy_string(find_key(function, "arguments")->valuestring);
-        (*tool_calls)[i] = (ToolCall) {
-            .id = id,
-            .name = name,
-            .arguments = arguments,
+        const cJSON* id_json = find_key(node, "id");
+        if(!id_json || !cJSON_IsString(id_json)) continue;
+        const cJSON* function_json = find_key(node, "function");
+        if(!function_json) continue;
+        const cJSON* name_json = find_key(function_json, "name");
+        if(!name_json || !cJSON_IsString(name_json)) continue;
+        const cJSON* arguments_json = find_key(function_json, "arguments");
+        if(!arguments_json || !cJSON_IsString(arguments_json)) continue;
+        (*tool_calls)[i++] = (ToolCall) {
+            .id = copy_string(id_json->valuestring),
+            .name = copy_string(name_json->valuestring),
+            .arguments = copy_string(arguments_json->valuestring),
         };
     }
-    return tool_call_num;
+    *tool_calls = realloc(*tool_calls, sizeof(ToolCall) * i);
+    return i; // skipping may cause tool_call_num be inaccurate
 }
 
 cJSON* build_tool_msg(ToolResult tool_result) {
