@@ -43,7 +43,7 @@ const cJSON* find_index(const cJSON* node, size_t idx) {
 #ifdef POSIX
 #include <unistd.h>
 #include <pwd.h>
-const char* get_home_path() {
+const char* get_home_path(void) {
     const char* home = getenv("HOME");
     if(home) return home;
     return getpwuid(getuid())->pw_dir;

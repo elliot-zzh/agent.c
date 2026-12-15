@@ -18,9 +18,9 @@
       "\"additionalProperties\": false" \
     "})")
 
-int skill_init();
-int skill_close();
-char* render_catalog();
+int skill_init(void);
+int skill_close(void);
+char* render_catalog(void);
 int load_skill_tool_call(const cJSON* json, char** content);
 
 #endif

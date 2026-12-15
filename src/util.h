@@ -18,7 +18,7 @@ char* trim(char* str);
 const cJSON* find_key(const cJSON* node, const char* key);
 const cJSON* find_index(const cJSON* node, size_t idx);
 
-const char* get_home_path();
+const char* get_home_path(void);
 
 typedef struct StrBuf {
     char* str;

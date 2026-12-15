@@ -7,13 +7,13 @@
 #include <cJSON.h>
 #include <string.h>
 
-int msg_init() {
+int msg_init(void) {
     CURLcode result = curl_global_init(CURL_GLOBAL_ALL);
     if(result != CURLE_OK) return (int)result;
     return 0;
 }
 
-int msg_close() {
+int msg_close(void) {
     curl_global_cleanup();
     return 0;
 }

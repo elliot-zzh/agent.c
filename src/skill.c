@@ -128,7 +128,7 @@ Md parse_md(const char* path) {
 
 // --- skill driver ---
 
-int skill_init() {
+int skill_init(void) {
     // always check ~/.agents/skills
     const char* home = get_home_path();
     const char* agents_skills = ".agents/skills";
@@ -218,7 +218,7 @@ int skill_init() {
     return 0;
 }
 
-int skill_close() {
+int skill_close(void) {
     for(size_t i = 0; i < skill_num; ++i) {
         free(skill_list[i].path);
         free(skill_list[i].name);
@@ -228,7 +228,7 @@ int skill_close() {
     return 0;
 }
 
-char* render_catalog() {
+char* render_catalog(void) {
     // TODO: make this configurable
 #define SKILL_DESC_CAP (500)
     StrBuf skill_catalog = strbuf_create(1024);

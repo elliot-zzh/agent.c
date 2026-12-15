@@ -37,7 +37,7 @@ void tool_list_init(void) {
 }
 
 void tool_list_close(void) {
-    for(int i = 0; i < tool_num; ++i) {
+    for(size_t i = 0; i < tool_num; ++i) {
         free(tool_list[i].name);
         free(tool_list[i].description);
         free(tool_list[i].parameters);
@@ -47,7 +47,7 @@ void tool_list_close(void) {
 
 cJSON* build_tool_list(void) {
     cJSON* array = cJSON_CreateArray();
-    for(int i = 0; i < tool_num; ++i) {
+    for(size_t i = 0; i < tool_num; ++i) {
         cJSON* tool = cJSON_CreateObject();
         cJSON* type = cJSON_CreateString("function");
         cJSON* function = cJSON_CreateObject();
@@ -73,7 +73,7 @@ int register_tool(Tool tool) {
 ToolResult tool_call(ToolCall tool_call) {
     char* content;
     Tool* tool = NULL;
-    for(int i = 0; i < tool_num; ++i) {
+    for(size_t i = 0; i < tool_num; ++i) {
         if(!strcmp(tool_call.name, tool_list[i].name)) {
             tool = tool_list + i;
             break;
@@ -102,7 +102,7 @@ cJSON* build_tool_calls(ToolCall* tool_calls, size_t n) {
     cJSON* array = cJSON_CreateArray();
 
     // "tool_calls": [{"id": xxx, "type": "function", "function": {xxx}}]
-    for(int i = 0; i < n; ++i) {
+    for(size_t i = 0; i < n; ++i) {
         cJSON* item = cJSON_CreateObject();
         cJSON* id = cJSON_CreateString(tool_calls[i].id);
         cJSON* type = cJSON_CreateString("function");
