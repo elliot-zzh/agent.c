@@ -53,7 +53,7 @@ static int parse_response(char* contents, Msg* msg, TokenStat* token_stat) {
     parse_msg(message, msg);
 
     // parse token usage stat
-    cJSON* usage = find_key(json, "usage");
+    const cJSON* usage = find_key(json, "usage");
     if(usage) {
         *token_stat = parse_token_stat(usage);
     }
@@ -63,28 +63,27 @@ static int parse_response(char* contents, Msg* msg, TokenStat* token_stat) {
     return 0;
 }
 
-int msg_send(const Session* session, const Config* config, Msg* msg, TokenStat* token_stat) {
-    int return_value = 0;
-
-    if(!config->api_key) return 1;
+char* msg_send(const Session* session, const Config* config, Msg* msg, TokenStat* token_stat) {
+    char* ret_string = NULL;
 
     CURL* curl;
     CURLcode result;
     curl = curl_easy_init();
-    if(!curl) return 1;
+    if(!curl) return copy_string("error: failed to create curl object\n");
 
     char url[512];
     strcpy(url, config->base_url);
     strcat(url, "v1/chat/completions");
 
-    char api_key_header[512 + 256];
-    strcpy(api_key_header, "Authorization: Bearer ");
-    strcat(api_key_header, config->api_key);
-
     // build header
     struct curl_slist* headers = NULL;
     headers = curl_slist_append(headers, "Content-Type: application/json");
-    headers = curl_slist_append(headers, api_key_header);
+    if(config->api_key) { // add api key when provided
+        char api_key_header[512 + 256];
+        strcpy(api_key_header, "Authorization: Bearer ");
+        strcat(api_key_header, config->api_key);
+        headers = curl_slist_append(headers, api_key_header);
+    }
     curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
 
     curl_easy_setopt(curl, CURLOPT_URL, url);
@@ -110,20 +109,25 @@ int msg_send(const Session* session, const Config* config, Msg* msg, TokenStat* 
 
     result = curl_easy_perform(curl);
     if(result != CURLE_OK) {
-        return_value = 1;
+        const char* template = "error: request failed: %s\n";
+        const char* reason = curl_easy_strerror(result);
+        size_t size = snprintf(NULL, 0, template, reason) + 1;
+        ret_string = malloc(size);
+        snprintf(ret_string, size, template, reason);
         goto end;
     }
 
     long status_code = 0;
     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status_code);
-    // TODO: better error handling
     if(status_code != 200) {
-        return_value = 1;
+        const char* template = "error: status code: %3d, body: %s\n";
+        ret_string = malloc(buf.buf_len + strlen(template) - 1);
+        sprintf(ret_string, template, status_code, buf.str);
         goto end;
     }
 
     if(parse_response(buf.str, msg, token_stat))
-        return_value = 1;
+        ret_string = copy_string("error: corrupted response body\n");
 
 end:
     free(json_body);
@@ -131,5 +135,5 @@ end:
     curl_slist_free_all(headers);
     curl_easy_cleanup(curl);
 
-    return return_value;
+    return ret_string;
 }

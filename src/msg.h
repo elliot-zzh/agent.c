@@ -11,9 +11,11 @@
 int msg_init(void);
 int msg_close(void);
 
-// send user message and parse the response
-// does not include saving the record
-// return NULL when error occurs
-int msg_send(const Session* session, const Config* config, Msg* msg, TokenStat* token_stat); 
+// set msg to the incoming message produced by the model
+// set token_stat to the current token consumption status
+// return a string of containing the status code and the request body if not 200
+// return a string of error desc if other error occurs
+// return NULL on success
+char* msg_send(const Session* session, const Config* config, Msg* msg, TokenStat* token_stat); 
 
 #endif
