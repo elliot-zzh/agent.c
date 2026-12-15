@@ -57,7 +57,35 @@ Session create_session(const Config* config) {
 Session read_session(const char* path) {
 }
 
+static void free_tool_call_array(ToolCall* tool_calls, size_t n) {
+    if(!tool_calls) return;
+    for(size_t i = 0; i < n; ++i) {
+        free(tool_calls[i].name);
+        free(tool_calls[i].id);
+        free(tool_calls[i].arguments);
+    }
+    free(tool_calls);
+}
+
+static void free_msg(Msg* msg) {
+    if(!msg) return;
+    free(msg->msg);
+    free_tool_call_array(msg->tool_calls, msg->tool_call_num);
+    // ToolResult.content is owned only by tool messages; name and id are
+    // borrowed from the assistant message that made the tool call.
+    if(msg->role && !strcmp(msg->role, "tool")) free(msg->tool_result.content);
+    *msg = (Msg) {0};
+}
+
 void free_session(Session session) {
+    if(session.msgs) {
+        for(unsigned int i = 0; i < session.rounds && i < MAX_MSG_NUM; ++i) {
+            free_msg(&session.msgs[i]);
+        }
+        free(session.msgs);
+    }
+    free(session.path);
+    free(session.model);
 }
 
 int add_msg(Session* session, const char* msg) {
