@@ -121,8 +121,9 @@ char* msg_send(const Session* session, const Config* config, Msg* msg, TokenStat
     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status_code);
     if(status_code != 200) {
         const char* template = "error: status code: %3d, body: %s\n";
-        ret_string = malloc(buf.buf_len + strlen(template) - 1);
-        sprintf(ret_string, template, status_code, buf.str);
+        size_t size = snprintf(NULL, 0, template, status_code, buf.str) + 1;
+        ret_string = malloc(size);
+        snprintf(ret_string, size, template, status_code, buf.str);
         goto end;
     }
 

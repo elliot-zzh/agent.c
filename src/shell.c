@@ -154,9 +154,9 @@ static wchar_t* cmd_builder(const char* cmd) {
         "$ProgressPreference='SilentlyContinue';"
         // trade-off: exit 1 if any error was recorded, even if the command handled it with try/catch.
         "$Error.Clear(); & {\n%s\n} *>&1 | Out-String; if($Error.Count -gt 0) { exit 1 }";
-    size_t wrapper_len = strlen(cmd_wrapper) - 2;
-    char* cmd_wrapped = malloc(wrapper_len + strlen(cmd) + 1);
-    sprintf(cmd_wrapped, cmd_wrapper, cmd);
+    size_t size = snprintf(NULL, 0, cmd_wrapper, cmd) + 1;
+    char* cmd_wrapped = malloc(size);
+    snprintf(cmd_wrapped, size, cmd_wrapper, cmd);
     int cmd_w_len;
     wchar_t* cmd_w = utf8_to_wide(cmd_wrapped, &cmd_w_len);
     if(!cmd_w) return NULL;
@@ -164,8 +164,9 @@ static wchar_t* cmd_builder(const char* cmd) {
     free(cmd_w);
     free(cmd_wrapped);
     const char* template = "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -NonInteractive -EncodedCommand %s";
-    char* res = malloc(strlen(template) - 2 + strlen(cmd_w_base64) + 1);
-    sprintf(res, template, cmd_w_base64);
+    size = snprintf(NULL, 0, template, cmd_w_base64) + 1;
+    char* res = malloc(size);
+    snprintf(res, size, template, cmd_w_base64);
     wchar_t* out = utf8_to_wide(res, NULL);
     free(res);
     free(cmd_w_base64);
