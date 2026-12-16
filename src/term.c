@@ -52,7 +52,7 @@ int term_loop(int argc, char** argv) {
     Config config = read_config(config_path);
     Session session = {0};
     if(history_path) {
-        session = read_session(history_path);
+        session = read_session(history_path, &config);
     } else {
         session = create_session(&config);
     }
@@ -80,7 +80,7 @@ int term_loop(int argc, char** argv) {
             free_session(session);
             char* path = input + 4;
             while(isspace((unsigned char)*path)) ++path;
-            session = read_session(path);
+            session = read_session(path, &config);
         } else if(!strcmp(input, "/thinking")) {
             printf("effort: %s\n", session.reasoning_effort);
         } else if(!strncmp(input, "/thinking", 9) && isspace((unsigned char)input[9])) {

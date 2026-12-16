@@ -47,7 +47,7 @@ TokenStat parse_token_stat(const cJSON* json);
 Session create_session(const Config* config);
 
 // return an empty Session if the file does not exist
-Session read_session(const char* path);
+Session read_session(const char* path, const Config* config);
 
 cJSON* build_session(const Session* session);
 

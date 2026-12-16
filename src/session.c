@@ -2,6 +2,7 @@
 #include "tool.h"
 #include "util.h"
 #include "user.h"
+#include "history.h"
 #include "skill.h"
 
 #include <cJSON.h>
@@ -54,7 +55,8 @@ Session create_session(const Config* config) {
     return session;
 }
 
-Session read_session(const char* path) {
+Session read_session(const char* path, const Config* config) {
+    return read_history(path, config);
 }
 
 static void free_tool_call_array(ToolCall* tool_calls, size_t n) {
