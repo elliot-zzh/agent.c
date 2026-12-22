@@ -122,7 +122,7 @@ int add_msg(Session* session, const Config* config, const char* msg) {
                 session->msgs[session->rounds++] = (Msg) { 
                     .tool_result = tool_call(response.tool_calls[i]),
                     .role = "tool",
-                    .tool_calls = 0,
+                    .tool_call_num = 0,
                     .tool_calls = NULL,
                     .msg = NULL,
                 };
@@ -131,6 +131,7 @@ int add_msg(Session* session, const Config* config, const char* msg) {
             break;
         }
     }
+    save_history(session);
     return 0;
 }
 
