@@ -64,3 +64,8 @@ Visual Studio is multi-config, so one configure covers both Debug and Release;
 only the build preset selects the configuration. Machine-specific settings
 (such as a hardcoded vcpkg path or a Ninja generator) belong in
 `CMakeUserPresets.json`, which is gitignored.
+
+## License
+
+Licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) (`SPDX-License-Identifier: LicenseRef-MITNC-1.0`).
+Third-party code under `external/` (such as cJSON) remains under its own license.
