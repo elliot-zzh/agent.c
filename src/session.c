@@ -4,6 +4,7 @@
 #include "user.h"
 #include "history.h"
 #include "skill.h"
+#include "msg.h"
 
 #include <cJSON.h>
 #include <string.h>
@@ -90,10 +91,46 @@ void free_session(Session session) {
     free(session.model);
 }
 
-int add_msg(Session* session, const char* msg) {
+int add_msg(Session* session, const Config* config, const char* msg) {
+    if(session->rounds >= MAX_MSG_NUM) {
+        printf(ERR_MAX_MSG_NUM_EXCEEDED);
+        return 1;
+    }
+    session->msgs[session->rounds] = (Msg) {
+        .msg = copy_string(msg),
+        .role = "user",
+        .tool_call_num = 0,
+        .tool_calls = NULL,
+        .tool_result = {0},
+    };
+    Msg response = {0};
+    char* err = msg_send(session, config, &response, &session->token_stat);
+    if(err) {
+        printf(err);
+        return 1;
+    }
+    if(session->rounds + 1 + response.tool_call_num > MAX_MSG_NUM) {
+        printf(ERR_MAX_MSG_NUM_EXCEEDED);
+        return 1;
+    }
+    session->msgs[session->rounds++] = response;
+    if(response.tool_call_num > 0 && response.tool_calls) {
+        for(size_t i = 0; i < response.tool_call_num; ++i) {
+            session->msgs[session->rounds++] = (Msg) { 
+                .tool_result = tool_call(response.tool_calls[i]),
+                .role = "tool",
+                .tool_calls = 0,
+                .tool_calls = NULL,
+                .msg = NULL,
+            };
+        }
+    }
+    return 0;
 }
 
 void set_reasoning_effort(Session* session, const char* effort) {
+    strncpy(session->reasoning_effort, effort, sizeof(session->reasoning_effort) - 1);
+    session->reasoning_effort[sizeof(session->reasoning_effort) - 1] = '\0';
 }
 
 void set_model(Session* session, const char* model_id) {

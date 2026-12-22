@@ -104,7 +104,7 @@ int term_loop(int argc, char** argv) {
         } else if(!strcmp(input, "/status")) {
             printf("tokens: %.1fk; cache hit: %.1f%%\n", (float)session.token_stat.total_tokens / 1000, session.token_stat.cache_hit_rate * 100);
         } else {
-            add_msg(&session, input);
+            add_msg(&session, &config, input);
         }
     }
 end:

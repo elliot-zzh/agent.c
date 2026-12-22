@@ -22,6 +22,7 @@ typedef struct TokenStat {
 
 // TODO: support dynamic growth
 #define MAX_MSG_NUM 1024
+#define ERR_MAX_MSG_NUM_EXCEEDED "error: maximum message count exceeded\n"
 
 typedef struct Session {
     // owns everything in it
@@ -35,7 +36,7 @@ typedef struct Session {
 
 // append a user message to the session and modify the Session struct in-place
 // return 1 when error occurs
-int add_msg(Session* session, const char* msg);
+int add_msg(Session* session, const Config* config, const char* msg);
 cJSON* build_msg(const Msg* msg);
 // return non-zero when error occurs
 int parse_msg(const cJSON* json, Msg* msg);
