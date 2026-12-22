@@ -103,26 +103,32 @@ int add_msg(Session* session, const Config* config, const char* msg) {
         .tool_calls = NULL,
         .tool_result = {0},
     };
-    Msg response = {0};
-    char* err = msg_send(session, config, &response, &session->token_stat);
-    if(err) {
-        printf(err);
-        return 1;
-    }
-    if(session->rounds + 1 + response.tool_call_num > MAX_MSG_NUM) {
-        printf(ERR_MAX_MSG_NUM_EXCEEDED);
-        return 1;
-    }
-    session->msgs[session->rounds++] = response;
-    if(response.tool_call_num > 0 && response.tool_calls) {
-        for(size_t i = 0; i < response.tool_call_num; ++i) {
-            session->msgs[session->rounds++] = (Msg) { 
-                .tool_result = tool_call(response.tool_calls[i]),
-                .role = "tool",
-                .tool_calls = 0,
-                .tool_calls = NULL,
-                .msg = NULL,
-            };
+    ++session->rounds;
+    for(;;) {
+        Msg response = {0};
+        char* err = msg_send(session, config, &response, &session->token_stat);
+        if(err) {
+            printf("%s", err);
+            return 1;
+        }
+        if(session->rounds + 1 + response.tool_call_num > MAX_MSG_NUM) {
+            printf(ERR_MAX_MSG_NUM_EXCEEDED);
+            return 1;
+        }
+        if(response.msg) printf("%s\n", response.msg);
+        session->msgs[session->rounds++] = response;
+        if(response.tool_call_num > 0 && response.tool_calls) {
+            for(size_t i = 0; i < response.tool_call_num; ++i) {
+                session->msgs[session->rounds++] = (Msg) { 
+                    .tool_result = tool_call(response.tool_calls[i]),
+                    .role = "tool",
+                    .tool_calls = 0,
+                    .tool_calls = NULL,
+                    .msg = NULL,
+                };
+            }
+        } else {
+            break;
         }
     }
     return 0;
@@ -149,11 +155,12 @@ TokenStat parse_token_stat(const cJSON* json) {
     const cJSON* prompt_tokens = find_key(json, "prompt_tokens");
     const cJSON* total_tokens = find_key(json, "total_tokens");
     const cJSON* cached_tokens = find_key(json, "prompt_tokens_details");
-    cached_tokens = find_key(cached_tokens, "cached_tokens");
+    cached_tokens = cached_tokens ? find_key(cached_tokens, "cached_tokens") : NULL;
     return (TokenStat) {
-        .cached_tokens = cached_tokens->valueint,
-        .total_tokens = total_tokens->valueint,
-        .cache_hit_rate = prompt_tokens->valueint ? (float)(cached_tokens->valueint) / prompt_tokens->valueint : 0,
+        .cached_tokens = cached_tokens ? cached_tokens->valueint : 0,
+        .total_tokens = total_tokens ? total_tokens->valueint : 0,
+        .cache_hit_rate = cached_tokens && prompt_tokens && prompt_tokens->valueint
+            ? (float)(cached_tokens->valueint) / prompt_tokens->valueint : 0,
     };
 }
 

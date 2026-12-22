@@ -21,7 +21,7 @@ typedef struct TokenStat {
 } TokenStat;
 
 // TODO: support dynamic growth
-#define MAX_MSG_NUM 1024
+#define MAX_MSG_NUM 4096
 #define ERR_MAX_MSG_NUM_EXCEEDED "error: maximum message count exceeded\n"
 
 typedef struct Session {

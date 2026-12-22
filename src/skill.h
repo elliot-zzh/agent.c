@@ -11,7 +11,7 @@
       "\"properties\": {" \
         "\"name\": {" \
           "\"type\": \"string\"," \
-          "\"description\": \"Exact skill name from the catalog" \
+          "\"description\": \"Exact skill name from the catalog\"" \
         "}" \
       "}," \
       "\"required\": [\"name\"]," \

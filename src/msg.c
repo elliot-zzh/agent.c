@@ -31,7 +31,7 @@ static size_t write_cb(char* contents, size_t size, size_t nmemb, void* userp) {
     StrBuf* buf = (StrBuf*)userp;
     int rc = strbuf_require(buf, buf->buf_len + real_size + 1);
     if(rc) return 0;
-    memcpy(buf->str, contents, real_size);
+    memcpy(buf->str + buf->buf_len, contents, real_size);
     buf->buf_len += real_size;
     buf->str[buf->buf_len] = '\0'; // ensure 0-termination
     return real_size;

@@ -89,6 +89,7 @@ ToolResult tool_call(ToolCall tool_call) {
         };
     }
     cJSON* json_argument = cJSON_Parse(tool_call.arguments);
+    // TODO: handle NULL argument
     tool->tool_call(json_argument, &content);
     cJSON_Delete(json_argument);
     return (ToolResult) {
