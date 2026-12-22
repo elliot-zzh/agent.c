@@ -56,6 +56,14 @@ int term_loop(int argc, char** argv) {
     } else {
         session = create_session(&config);
     }
+    // print session history if there is any
+    for(size_t i = 0; i < session.rounds; ++i) {
+        if(!strcmp(session.msgs[i].role, "user")) {
+            printf("> %s\n", session.msgs[i].msg);
+        } else if (!strcmp(session.msgs[i].role, "assistant")) {
+            printf("%s\n", session.msgs[i].msg);
+        }
+    }
     char* input = NULL;
     while(1) {
         printf("> ");
