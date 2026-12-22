@@ -115,10 +115,11 @@ int add_msg(Session* session, const Config* config, const char* msg) {
             printf(ERR_MAX_MSG_NUM_EXCEEDED);
             return 1;
         }
-        if(response.msg) printf("%s\n", response.msg);
+        if(response.msg && strlen(response.msg) > 0) printf("%s\n", response.msg);
         session->msgs[session->rounds++] = response;
         if(response.tool_call_num > 0 && response.tool_calls) {
             for(size_t i = 0; i < response.tool_call_num; ++i) {
+                printf("[tool call] %s\n", response.tool_calls->name);
                 session->msgs[session->rounds++] = (Msg) { 
                     .tool_result = tool_call(response.tool_calls[i]),
                     .role = "tool",
